@@ -99,10 +99,11 @@
   const gen = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
   // Quanto mais longe na campanha e maior a dificuldade, mais o inimigo manobra. Sempre o mesmo plano para o mesmo inimigo
-  function enemy(en, seed) {
-    const r = gen(seed === undefined ? en.sd || hash(JSON.stringify(en.tr)) : seed | 0), lv = (en.w || 1) + 2 * (en.tier | 0), n = en.tr.length, x = r(), y = r(); let form = S().FORMS[en.form] ? en.form : 'linha', tac = null;
-    if (lv > 5 && n > 1 && x < Math.min(.8, (lv - 4) * .1)) { const L = ['defesa', 'obliqua', ...(lv > 7 ? ['bigorna', 'ruptura'] : []), ...(lv > 9 ? ['pinca', 'emboscada'] : [])].filter(k => TACS[k].min <= n); tac = L[Math.floor(y * L.length)] || null; }
-    const p = auto(en.tr, form, tac, null, 1); if (r() < .5) for (const k in p.g) { const q = p.g[k]; q.y = 1 - q.y; q.path = q.path.map(a => [a[0], 1 - a[1]]); }
+  // plano (só no modo Simples): todo mundo em linha, frente a frente; só os chefes guardam o lugar próprio
+  function enemy(en, seed, plano) {
+    const r = gen(seed === undefined ? en.sd || hash(JSON.stringify(en.tr)) : seed | 0), lv = (en.w || 1) + 2 * (en.tier | 0), n = en.tr.length, x = r(), y = r(); let form = !plano && S().FORMS[en.form] ? en.form : 'linha', tac = null;
+    if (!plano && lv > 5 && n > 1 && x < Math.min(.8, (lv - 4) * .1)) { const L = ['defesa', 'obliqua', ...(lv > 7 ? ['bigorna', 'ruptura'] : []), ...(lv > 9 ? ['pinca', 'emboscada'] : [])].filter(k => TACS[k].min <= n); tac = L[Math.floor(y * L.length)] || null; }
+    const p = auto(en.tr, form, tac, null, 1); if (!plano && r() < .5) for (const k in p.g) { const q = p.g[k]; q.y = 1 - q.y; q.path = q.path.map(a => [a[0], 1 - a[1]]); }
     // chefes com lugar próprio no campo
     let k = 0; en.tr.forEach((t, i) => { const q = t.bo && p.g[t.gid === undefined ? i : t.gid]; if (!q) return; if (t.bo == 'mae') Object.assign(q, { x: .92, y: .5, path: [[.9, .5]], ord: 'segura' }); if (t.bo == 'touro') Object.assign(q, { x: .8, y: .5, path: [[.6, .5]], ord: 'ataque' }); if (t.bo == 'portao') Object.assign(q, { x: .62, y: .5, path: [[.4, .5]], ord: 'ataque' }); if (t.bo == 'irmaos') { const y = k++ ? .9 : .1; Object.assign(q, { x: .66, y, path: [[.42, y], [.26, .5]], ord: 'ataque' }); } });
     return p;

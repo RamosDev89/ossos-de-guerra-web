@@ -21,7 +21,7 @@
   const BOSS = {
     mae:      { n: 'Mãe das Covas', d: 'Fica atrás e a cada 5 segundos levanta soldados caídos dela. Só para quando ela morrer: chegue até ela pelos lados', t: 20, k: 1.25 },
     cobrador: { n: 'O Cobrador', d: 'Cada nova rolagem que você usar tira 8% da vida e do dano das suas tropas nesta batalha', t: 10, k: 1.1 },
-    touro:    { n: 'Touro de Ferro', d: 'Atravessa a sua linha em investidas. Lanceiros de frente ou a formação Quadrado param a investida e deixam ele tonto', t: 4, k: 1 },
+    touro:    { n: 'Touro de Ferro', d: 'Atravessa a sua linha em investidas. Lanceiros de frente param a investida e deixam ele tonto', t: 4, k: 1 },
   };
   const FOES = [21, 22, 23, 24], bossOf = hz => hz ? hz.split('+').find(k => BOSS[k]) || null : null;
   const beats = (a, b) => T[a].good.includes(b) || !!T[b].bad && T[b].bad.includes(a); // a tem vantagem de tipo contra b
@@ -533,6 +533,7 @@
   // Só oferece o que pode funcionar com os dados atuais. Relíquia sem regra aqui serve sempre.
   const some = (...t) => r => r.dice.some(d => t.includes(d.t)), kinds = r => new Set(r.dice.map(d => d.t)).size;
   const heroic = r => r.rel.coroa || r.dice.some(d => d.t < 10 || (d.r && d.r.id == 'brasao'));
+  const MODO = { s: () => false }; // o jogo diz aqui se está no modo Simples
   const FIT = {
     presas: some(12), fogo: some(8), foice: some(20), enxame: some(12, 20), cova: some(12, 20), nobreza: some(4, 6),
     vinganca: r => r.lost > 0, amarra: r => r.dice.length > 1, espelho: r => r.dice.length > 1, gemeos: r => r.dice.length > 1, bolsao: r => r.dice.length > 1,
@@ -543,7 +544,7 @@
     ferradura: some(4), hasta: some(10), amolar: some(6), pao: some(20), guarda: heroic, corvo: r => r.dice.length > 1, mortalha: r => r.dice.length > 1, corrente: r => r.dice.length > 1, remendo: r => r.dice.length > 1, dizimo: r => r.dice.length > 1, arauto: r => r.dice.length > 3, negro: r => r.ban < 3,
     mare: r => r.dice.reduce((a, d) => a + d.t, 0) >= 36, solitario: r => r.dice.length < 4, vazio: r => r.dice.length < 4
   };
-  const fits = (r, id) => !FIT[id] || !!FIT[id](r);
+  const fits = (r, id) => !(MODO.s() && id == 'punhal') && (!FIT[id] || !!FIT[id](r)); // no modo Simples ninguém escolhe por onde atacar
   // Banidos e travados. Chave do item: relic:chumbo, rune:gemea, die:4. Só esses três podem ser banidos
   const key = o => o.k + ':' + (o.id || o.t || ''), banned = (r, o) => !!(r.ban_it && r.ban_it.includes(key(o))), bannable = o => o.k == 'relic' || o.k == 'rune' || o.k == 'die';
   const banLeft = (r, up = {}) => 1 + (up.selo | 0) - (r.ban_it || []).length, keepMax = (up = {}) => 1 + (up.selo | 0);
@@ -640,5 +641,5 @@
   const qn = q => QN[q] || QN[5] + ' +' + (q - 5);
   if (LG) LG.bind(T, BOSS, GENS, RELICS, RUNES, UP, HZ, EV, FORMS, TIERS, QN);
   Object.defineProperty(HZ, 'escolta', { enumerable: false }); // só campanhas antigas ainda têm; fora das listas e das conquistas
-  root.Sim = { E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take };
+  root.Sim = { MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take };
 })(typeof module == 'object' ? module.exports : window);
