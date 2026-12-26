@@ -12,14 +12,14 @@
     20: { n: 'Camponês',   p: 'Camponeses',  hp: 24, dmg: 5,  cd: .9,  r: 9,  sp: 23, good: [10], g: 1.65, tip: 'Vence pelo número' },
     // Só do inimigo (foe). bad: quem tem vantagem contra ele; sz: soldados que valem um dado; arc: ataca de longe; spr: linha em img/inimigos.webp
     21: { n: 'Carniçal', p: 'Carniçais', hp: 38, dmg: 7, cd: .8, r: 9, sp: 32, good: [20], g: 1.4, bad: [4, 8], sz: 11, foe: 1, spr: 0, tip: 'Cada soldado que ele mata cura metade da vida dele. Derrube de longe ou com um choque só' },
-    22: { n: 'Paveseiro', p: 'Paveseiros', hp: 60, dmg: 8, cd: 1.1, r: 11, sp: 15, good: [8], g: 1.3, bad: [20], sz: 7, foe: 1, spr: 1, tip: 'De frente sofre 40% menos dano, e 70% menos de flechas. Ataque pelo flanco' },
-    23: { n: 'Incendiário', p: 'Incendiários', hp: 25, dmg: 4.2, cd: 2, r: 75, sp: 15, good: [6], g: 1.3, bad: [4, 12], sz: 6, foe: 1, spr: 2, arc: 1, sw: 4, tip: 'O pote de fogo acerta até 5 soldados juntos. Na formação Dispersa ele quase não rende' },
+    22: { n: 'Paveseiro', p: 'Paveseiros', hp: 60, dmg: 8, cd: 1.1, r: 11, sp: 15, good: [8], g: 1.3, bad: [20], sz: 7, foe: 1, spr: 1, tip: 'Sofre 40% menos dano, e 70% menos de flechas. Fraco contra camponeses' },
+    23: { n: 'Incendiário', p: 'Incendiários', hp: 25, dmg: 4.2, cd: 2, r: 75, sp: 15, good: [6], g: 1.3, bad: [4, 12], sz: 6, foe: 1, spr: 2, arc: 1, sw: 4, tip: 'O pote de fogo acerta até 5 soldados juntos. Fraco contra cavaleiros e lobos' },
     24: { n: 'Tamborileiro', p: 'Tamborileiros', hp: 74, dmg: 9, cd: 1, r: 9, sp: 20, good: [], g: 1, bad: [8, 12], sz: 5, foe: 1, spr: 3, tip: 'Tropas inimigas perto dele atacam 35% mais rápido. Derrube primeiro' }
   };
   T[8].arc = 1;
   // Chefes: cada um com UMA regra. t: tropa de base (alcance e vantagem de tipo); k: peso da vida e do dano; dois: vêm em dupla
   const BOSS = {
-    mae:      { n: 'Mãe das Covas', d: 'Fica atrás e a cada 5 segundos levanta soldados caídos dela. Só para quando ela morrer: chegue até ela pelos lados', t: 20, k: 1.25 },
+    mae:      { n: 'Mãe das Covas', d: 'Fica atrás e a cada 5 segundos levanta soldados caídos dela. Só para quando ela morrer', t: 20, k: 1.25 },
     cobrador: { n: 'O Cobrador', d: 'Cada nova rolagem que você usar tira 8% da vida e do dano das suas tropas nesta batalha', t: 10, k: 1.1 },
     touro:    { n: 'Touro de Ferro', d: 'Atravessa a sua linha em investidas. Lanceiros de frente param a investida e deixam ele tonto', t: 4, k: 1 },
   };
@@ -51,7 +51,7 @@
     soldo:   { r: 1, n: 'Soldo em dia', d: '+2% de vida e dano a cada 5 de ouro guardados (até 20%)' },
     // Mudam qual rolagem vale a pena
     balanca: { r: 1, n: 'Balança dos mortos', d: 'Com 3 dados ou mais, se todos os números forem pares ou todos forem ímpares: +1 qualidade em tudo' },
-    estacas: { r: 0, n: 'Estacas', d: 'Tropa que espera o inimigo parada, em ordem, sofre 25% menos dano corpo a corpo' },
+    estacas: { r: 0, n: 'Estacas', d: 'Cavaleiros e lobos inimigos causam 35% menos dano' },
     paves:   { r: 0, n: 'Couro molhado', d: 'Suas tropas sofrem 25% menos dano de flechas e de fogo' },
     // Arqueiros
     rosario: { r: 0, n: 'Contas de rezar', d: 'Números primos (2, 3, 5, 7, 11, 13, 17 e 19) trazem 30% mais soldados' },
@@ -264,20 +264,20 @@
   const led = (B, sd, x, y) => { for (const c of B.cmd) if (c.side == sd && hyp(c.x - x, c.y - y) < c.r) return true; return false; };
   const note = (B, k, g, x) => { if (B.log.length < 400) B.log.push({ t: B.t, k, side: g.side, gid: g.gid, x: g.x, y: g.y, ...x }); };
   // De onde vem o golpe, conforme para onde a tropa atingida está virada: 0 frente, 1 flanco, 2 retaguarda
-  function face(a, v) { const g = v.g_; if (!g || (FX[g.form] || {}).todo || v.boss && v.bo != 'portao') return 0; const x = a.x - v.x, y = a.y - v.y, d = hyp(x, y) || 1, c = (x * Math.cos(g.ang) + y * Math.sin(g.ang)) / d; return c > .3 ? 0 : c > -.5 ? 1 : 2; }
+  function face(a, v) { const g = v.g_; if (!g || MODO.s() || (FX[g.form] || {}).todo || v.boss) return 0; const x = a.x - v.x, y = a.y - v.y, d = hyp(x, y) || 1, c = (x * Math.cos(g.ang) + y * Math.sin(g.ang)) / d; return c > .3 ? 0 : c > -.5 ? 1 : 2; }
   // Devolve a fração do golpe que foi gasta (quem mata com sobra usa o resto no vizinho, se for comandante ou chefe)
   function hurt(B, a, v, m = 1, z) {
     if (v.hp <= 0 || (v.imm && B.esc)) return 0;
     const ga = a.g_, gv = v.g_, f = FX[v.form] || {}, fa = FX[a.form] || {}; if (z === undefined) z = face(a, v);
     if (beats(a.t, v.t)) m *= T[a.t].g;
     const arc = T[a.t].arc; if (!z && v.t == 22) m *= arc ? .3 : .6;
-    if (v.bo) { if (v.bo == 'portao' && !z) m *= .5; if (v.stun > 0) m *= 1.6; }
+    if (v.bo) { if (v.bo == 'portao' && B.al[v.side] > .5) m *= .5; if (v.stun > 0) m *= 1.6; }
     if (a.bo == 'irmaos' && B.furia) m *= 1.6;
     const ra = B.rl[a.side], rv = B.rl[v.side];
-    if (ra.punhal) m *= z ? 1.35 : .9; if (ra._gen == 'sarto') m *= z ? 1.5 : 1.1;
+    if (ra.punhal && v.hp < v.max * .5) m *= 1.35; if (ra._gen == 'sarto' && beats(a.t, v.t)) m *= 1.25;
     if (ra.cabecas && v.big) m *= 1.5; if (ra.cisne && B.al[a.side] < .5) m *= 1.4;
     if (ra.poucos && B.nw && B.nw[a.side] < B.nw[1 - a.side]) m *= 1.2; if (v.gd) v.gd = 0, m *= .5;
-    if (rv.paves && arc) m *= .75; if (rv.estacas && !arc && gv && gv.set > 1.5) m *= .75;
+    if (rv.paves && arc) m *= .75; if (rv.estacas && (a.t == 4 || a.t == 12)) m *= .65;
     if (arc) m *= 1 + (f.alvo || 0) - (f.flecha || 0); else m *= z ? 1 : (1 - (f.firme || 0) + (f.fino || 0)) * (gv && gv.set > 1.5 ? 1 - RG.firma : 1); // set: tempo parada em ordem, esperando o choque
     if (z) { const k = (z > 1 ? RG.costas : RG.flanco) - 1; m *= (arc ? 1 + k * .5 : 1 + k) * (1 + (f.frag || 0)) * (arc ? 1 : 1 + (fa.envolve || 0)); B.fk[a.side * 2 + z - 1]++; }
     if (ga) { m *= (1 - RG.cansa * ga.fat) * (1 - RG.cerco * (ga.cer || 0)); if (B.cmd.length && led(B, a.side, a.x, a.y)) m *= 1 + RG.aura; }
@@ -533,7 +533,10 @@
   // Só oferece o que pode funcionar com os dados atuais. Relíquia sem regra aqui serve sempre.
   const some = (...t) => r => r.dice.some(d => t.includes(d.t)), kinds = r => new Set(r.dice.map(d => d.t)).size;
   const heroic = r => r.rel.coroa || r.dice.some(d => d.t < 10 || (d.r && d.r.id == 'brasao'));
-  const MODO = { s: () => false }; // o jogo diz aqui se está no modo Simples
+  // O jogo base não tem flanco, formação nem setas. Isso é da DLC tática: ela liga TAT e o modo Tático (ver DLC.md)
+  const DLC = root.DLC || (typeof process == 'object' && process.env && process.env.DLC ? { tatica: 1 } : {}), TAT = ['mapas', 'forma', 'flanco', 'tatica'];
+  const UP0 = { ...UP }; if (!DLC.tatica) for (const k of TAT) delete UP[k]; // UP0: preços de tudo, para devolver a glória de quem já tinha comprado
+  const MODO = { s: () => !DLC.tatica }; // o jogo diz aqui se está no modo Simples
   const FIT = {
     presas: some(12), fogo: some(8), foice: some(20), enxame: some(12, 20), cova: some(12, 20), nobreza: some(4, 6),
     vinganca: r => r.lost > 0, amarra: r => r.dice.length > 1, espelho: r => r.dice.length > 1, gemeos: r => r.dice.length > 1, bolsao: r => r.dice.length > 1,
@@ -544,7 +547,7 @@
     ferradura: some(4), hasta: some(10), amolar: some(6), pao: some(20), guarda: heroic, corvo: r => r.dice.length > 1, mortalha: r => r.dice.length > 1, corrente: r => r.dice.length > 1, remendo: r => r.dice.length > 1, dizimo: r => r.dice.length > 1, arauto: r => r.dice.length > 3, negro: r => r.ban < 3,
     mare: r => r.dice.reduce((a, d) => a + d.t, 0) >= 36, solitario: r => r.dice.length < 4, vazio: r => r.dice.length < 4
   };
-  const fits = (r, id) => !(MODO.s() && id == 'punhal') && (!FIT[id] || !!FIT[id](r)); // no modo Simples ninguém escolhe por onde atacar
+  const fits = (r, id) => !FIT[id] || !!FIT[id](r);
   // Banidos e travados. Chave do item: relic:chumbo, rune:gemea, die:4. Só esses três podem ser banidos
   const key = o => o.k + ':' + (o.id || o.t || ''), banned = (r, o) => !!(r.ban_it && r.ban_it.includes(key(o))), bannable = o => o.k == 'relic' || o.k == 'rune' || o.k == 'die';
   const banLeft = (r, up = {}) => 1 + (up.selo | 0) - (r.ban_it || []).length, keepMax = (up = {}) => 1 + (up.selo | 0);
@@ -641,5 +644,5 @@
   const qn = q => QN[q] || QN[5] + ' +' + (q - 5);
   if (LG) LG.bind(T, BOSS, GENS, RELICS, RUNES, UP, HZ, EV, FORMS, TIERS, QN);
   Object.defineProperty(HZ, 'escolta', { enumerable: false }); // só campanhas antigas ainda têm; fora das listas e das conquistas
-  root.Sim = { MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take };
+  root.Sim = { DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take };
 })(typeof module == 'object' ? module.exports : window);

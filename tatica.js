@@ -119,10 +119,10 @@
     return { pct: Math.round(cl(w / n, .02, .98) * 100), why: why.slice(0, 3) };
   }
   // Saves da rodada 1: quem já jogava mantém as quatro formações que tinha de graça
-  function migrate(G) { G.up = G.up || {}; if (G.tv > 1) return G; if (!G.tv) { G.tv = 1; if (G.best > 0 || G.st && G.st.win > 0) { G.up.forma = Math.max(G.up.forma | 0, 3); G.up.mapas = Math.max(G.up.mapas | 0, 1); } }
+  function migrate(G) { G.up = G.up || {}; if (G.tv > 1) return G; if (!G.tv) { G.tv = 1; if (S().UP.forma && (G.best > 0 || G.st && G.st.win > 0)) { G.up.forma = Math.max(G.up.forma | 0, 3); G.up.mapas = Math.max(G.up.mapas | 0, 1); } }
     // Rodada 3: duas formações e uma tática viraram livres, e Quartel e Forja ganharam teto. O que foi pago a mais volta em glória
     G.tv = 2; const U = S().UP, pay = (c, k, a, b) => { let s = 0; for (let l = a; l < b; l++) s += Math.round(c * k ** l); return s; }; let v = 0; const u = G.up;
-    const f = u.forma | 0, t = u.tatica | 0; if (f) { u.forma = Math.max(0, f - 2); v += Math.max(0, pay(20, 1.6, 0, f) - pay(U.forma.c, U.forma.k, 0, u.forma)); } if (t) { u.tatica = Math.max(0, t - 1); v += Math.max(0, pay(30, 1.55, 0, t) - pay(U.tatica.c, U.tatica.k, 0, u.tatica)); }
+    const f = U.forma ? u.forma | 0 : 0, t = U.tatica ? u.tatica | 0 : 0; if (f) { u.forma = Math.max(0, f - 2); v += Math.max(0, pay(20, 1.6, 0, f) - pay(U.forma.c, U.forma.k, 0, u.forma)); } if (t) { u.tatica = Math.max(0, t - 1); v += Math.max(0, pay(30, 1.55, 0, t) - pay(U.tatica.c, U.tatica.k, 0, u.tatica)); }
     for (const k of ['vida', 'dano']) if ((u[k] | 0) > 8) { v += pay(20, 1.55, 8, u[k]); u[k] = 8; } // agora vai a 30, com preço e ganho menores depois do 8
     if (v) { G.g = (G.g || 0) + v; G.dev = v; } return G; }
   if (LG) LG.bind(TACS, ORDS, ZN);

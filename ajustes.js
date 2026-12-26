@@ -31,9 +31,9 @@ const JA='[ぁ-んァ-ヶー一-龠々「」（）％]',JR=[[new RegExp('('+JA+'
 const jfix=n=>{if(n.nodeType==1){if(/^(SCRIPT|STYLE)$/.test(n.tagName))return;for(const c of n.childNodes)jfix(c);return}if(n.nodeType!=3||!/[.,:;]/.test(n.data))return;let t=n.data;for(const[a,b]of JR)t=t.replace(a,b);if(t!=n.data)n.data=t};
 new MutationObserver(L=>{if(R.lang!='ja')return;for(const m of L)m.type=='characterData'?jfix(m.target):m.addedNodes.forEach(jfix)}).observe(document.body,{childList:true,characterData:true,subtree:true});
 /* ---------- ações: tecla e botão do controle, os dois trocáveis ---------- */
-const A={ok:['Confirmar',null,0],volta:['Voltar',null,1],rolar:['Rolar de novo','r',2],passo:['Ação principal','m',3],ordem:['Reordenar dados','o',4],vel:['Velocidade da batalha','v',5],auto:['Plano automático','a',6],pula:['Pular a batalha','p',7],dica:['Fechar a dica','t',8],menu:['Menu',null,9],recua:['Voltar um passo','backspace',null]};
+const A={ok:['Confirmar',null,0],volta:['Voltar',null,1],rolar:['Rolar de novo','r',2],passo:['Ação principal','m',3],ordem:['Reordenar dados','o',4],vel:['Velocidade da batalha','v',5],auto:['Plano automático','a',6],pula:['Pular a batalha','p',7],dica:['Fechar a dica','t',8],menu:['Menu',null,9],recua:['Voltar um passo','backspace',null]};if(!(window.DLC&&DLC.tatica))delete A.auto;
 const FIXO={ok:'Enter',volta:'Esc',menu:'Esc'},NO=/^(arrow|enter$| $|escape$|tab$|shift$|control$|alt$|meta$|capslock$|dead$|f\d+$|\d$|unidentified$|process$|altgraph$|contextmenu$)/;
-let G=null,cap=null,msg='';const S=()=>G||{},key=a=>(S().tec||{})[a]||A[a][1],pad=a=>{const v=(S().bot||{})[a];return v===undefined?A[a][2]:v};
+let G=null,cap=null,msg='';const S=()=>G||{},key=a=>A[a]?(S().tec||{})[a]||A[a][1]:'',pad=a=>{if(!A[a])return-1;const v=(S().bot||{})[a];return v===undefined?A[a][2]:v};
 // a tecla escolhida vira a tecla que o jogo conhece; a antiga, se ficou sem dono, não faz nada
 addEventListener('keydown',e=>{if(cap&&cap.d=='k'&&e.isTrusted){e.preventDefault();e.stopImmediatePropagation();const k=e.key.toLowerCase();if(k=='escape'){cap=null;msg='';binds()}else if(NO.test(k)){msg=tt('Esta tecla já tem função fixa. Escolha outra.');binds()}else bind('k',cap.a,k);return}
  if(cap&&e.isTrusted&&e.key=='Escape'){cap=null;e.stopImmediatePropagation();binds();return}

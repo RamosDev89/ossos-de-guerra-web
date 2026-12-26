@@ -55,7 +55,7 @@ const FE=[
  ['FEAT_LAST_MAN','solitario','O último de pé','Vença com um único soldado vivo'],
  ['FEAT_UNDERDOG','vinganca','Contra a maré','Vença com menos de 40% da força em campo'],
  ['FEAT_LAST_BANNER','band','Por um fio','Vença um chefe com seu último estandarte'],
- ['FEAT_FORMATION_TEN','tambor','Olho de general','Vença 10 batalhas atacando pelo flanco ou pela retaguarda',()=>[A.G.fo.fv|0,10]],
+ ['FEAT_OUTNUMBERED_TEN','tambor','Olho de general','Vença 10 batalhas com menos soldados que o inimigo',()=>[A.G.fo.mn|0,10]],
  ['FEAT_ALL_HAZARDS','h_eclipse','Nada mais assusta','Vença cada tipo de perigo',()=>[got(A.G.fo.h,HZK()),HZK().length]],
  ['FEAT_FULL_CHEST','soldo','Cofre de guerra','Junte 80 de ouro'],
  ['FEAT_ALL_EVENTS','tributo','Todas as estradas','Encontre todos os eventos',()=>[got(A.G.fo.ev,EVK()),EVK().length]],
@@ -73,9 +73,9 @@ const ico=(c,id,hide)=>{if(!(window.Gal&&Gal.item(c,id,false)))A.icon(c,'elite')
 
 // Foto do momento da vitória, tirada antes de o espólio mudar os dados
 function snap(){const r=run(),n=A.node(),B=A.B,me=B.u.filter(u=>!u.side),c=S.ctx(r,n.hz),m=S.mods(A.G.up,c),a=S.power(A.mine(),m),b=S.power(n.en.tr,S.foe(n.en,n.hz));
- return{n,f:[...r.faces],tr:A.mine(),rr:r.rr,mr:S.rerolls(A.G.up,c),had:me.length,left:me.filter(u=>u.hp>0).length,k:a/(a+b||1),types:[...new Set(n.en.tr.map(t=>t.t))],en:n.en.form||'linha',fk:B.log.some(l=>!l.side&&(l.k=='flanco'||l.k=='retaguarda')),ban:r.ban,same:same(r,r.faces),N:r.dice.length,mono:new Set(r.dice.map(d=>d.t)).size}}
+ return{n,f:[...r.faces],tr:A.mine(),rr:r.rr,mr:S.rerolls(A.G.up,c),had:me.length,left:me.filter(u=>u.hp>0).length,k:a/(a+b||1),types:[...new Set(n.en.tr.map(t=>t.t))],en:n.en.form||'linha',mn:me.length<B.u.length-me.length,ban:r.ban,same:same(r,r.faces),N:r.dice.length,mono:new Set(r.dice.map(d=>d.t)).size}}
 function won(c){const r=run(),G=A.G,o=G.fo,boss=c.n.k=='boss',t=(q,id)=>q&&grant(id);
- for(const h of(c.n.hz||'').split('+'))if(h)o.h[h]=(o.h[h]|0)+1;if(c.fk)o.fv=(o.fv|0)+1;
+ for(const h of(c.n.hz||'').split('+'))if(h)o.h[h]=(o.h[h]|0)+1;if(c.mn)o.mn=(o.mn|0)+1;
  t(c.same>3,'FEAT_FOUR_OF_A_KIND');t(straight(c.f)>4,'FEAT_STRAIGHT_FIVE');t(c.f.filter((f,i)=>f==c.tr[i].t).length>2,'FEAT_THREE_MAX');t(c.f.reduce((a,b)=>a+b,0)>59,'FEAT_SUM_60');
  t(boss&&c.rr>=c.mr,'FEAT_BOSS_FIRST_ROLL');t(c.mono>=S.TYPES.length,'FEAT_ALL_TROOPS');t(c.N>3&&c.mono==1,'FEAT_ONE_BLOOD');t(c.n.w>3&&c.left==c.had,'FEAT_NO_LOSSES');t(c.had>1&&c.left==1,'FEAT_LAST_MAN');t(c.k<.4,'FEAT_UNDERDOG');t(boss&&c.ban==1,'FEAT_LAST_BANNER');
  if(c.n.w==S.GOAL){t(!r.lost&&!r.ls,'FEAT_UNBEATEN');t(c.N<6,'FEAT_FIVE_DICE');t(!r.buy,'FEAT_NO_SHOP')}}
