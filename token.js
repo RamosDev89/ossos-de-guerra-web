@@ -29,6 +29,18 @@ ban:()=>{line(P('M-30-46 L-30 48'),7,205,WO);put(circ(-30,-47,6),235,GO,1,4,120)
 glory:()=>{const p=new Path2D();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?18:46;p[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}p.closePath();put(p,235,GO,1,14,100)}};
 /* ---- aros ---- */
 const RIM={1:['#767b74','#2a322d'],2:['#966430','#2e2010'],3:['#b4531c','#3a1606'],4:['#97242a','#30060b'],5:['#cf982f','#220408'],stop:['#5f7f88','#10262d']};
+const CH=(w,c)=>P(`M${-w+c} ${-w} L${w-c} ${-w} L${w} ${-w+c} L${w} ${w-c} L${w-c} ${w} L${-w+c} ${w} L${-w} ${w-c} L${-w} ${-w+c}Z`),BT={bronze:['#a8733a','#3a0f14'],ouro:['#e0a93c','#4a0d14'],ferro:['#8a8f92','#1d2226'],verde:['#a8733a','#0f3330']};
+// botões quadrados da bancada do mapa
+function placa(k){const r=BT[k];put(CH(74,18),190,r[0],1,8,60);put(CH(62,13),95,r[0],1,0);cut(CH(58,12),72,r[1]);for(const x of[-1,1])for(const y of[-1,1])put(circ(x*62.5,y*62.5,5),235,r[0],1,3,150);for(const[x,y]of[[0,-67],[0,67],[-67,0],[67,0]])put(circ(x,y,3.4),225,r[0],1,2,170);for(let i=0;i<5;i++){hg.strokeStyle=g(80);hg.lineWidth=2;hg.strokeRect(-50+i*9,-50+i*9,100-i*18,100-i*18)}}
+const dadinho=(x,y,a,k,col,n)=>at(x,y,a,k,()=>{put(P('M-20-15 Q-20-20 -15-20 L15-20 Q20-20 20-15 L20 15 Q20 20 15 20 L-15 20 Q-20 20 -20 15Z'),215,col,0,7,110);for(const[u,v]of n)cut(circ(u,v,3.8),90,'#1a0f0c')});
+Object.assign(GL,{
+menu:()=>{for(const y of[-24,0,24]){put(P(`M-34 ${y-6} L34 ${y-6} L40 ${y} L34 ${y+6} L-34 ${y+6} L-40 ${y}Z`),228,GO,1,5,110)}},
+som:()=>{put(P('M-42-13 L-24-13 L-2-34 L-2 34 L-24 13 L-42 13Z'),225,GO,1,7,110);line(P('M11-14 Q22 0 11 14'),7,228,BO);line(P('M23-27 Q43 0 23 27'),7,222,BO)},
+mudo:()=>{put(P('M-42-13 L-24-13 L-2-34 L-2 34 L-24 13 L-42 13Z'),205,BO,1,7,110);line(P('M13-14 L39 14 M39-14 L13 14'),8,228,RE)},
+forte:()=>{const T=(x,w,t,c)=>{put(P(`M${x-w} ${t} L${x+w} ${t} L${x+w} 40 L${x-w} 40Z`),200,'#8f8a80',0,6,100);put(P(`M${x-w-5} ${t+2} L${x} ${t-c} L${x+w+5} ${t+2}Z`),225,RE,0,7,120);cut(P(`M${x-3} ${t+12} L${x+3} ${t+12} L${x+3} ${t+24} L${x-3} ${t+24}Z`),90,'#1a0f0c')};T(0,15,-16,30);put(P('M-40 8 L-32 8 L-32 14 L-24 14 L-24 8 L24 8 L24 14 L32 14 L32 8 L40 8 L40 41 L-40 41Z'),212,'#a29c90',0,5,120);T(-34,10,-2,22);T(34,10,-2,22);cut(P('M-9 41 L-9 26 Q0 14 9 26 L9 41Z'),80,'#1a0f0c');put(P('M0-48 L14-44 L0-39Z'),235,GO,1,2,170)},
+amuleto:()=>{line(P('M-30-44 Q-34-10 0 0 Q34-10 30-44'),5,225,GO,1);for(const[x,y]of[[-31,-32],[-25,-16],[-12,-4],[31,-32],[25,-16],[12,-4]])put(circ(x,y,4.4),235,GO,1,3,150);put(circ(0,19,24),222,GO,1,6,110);put(P('M0 2 L13 9 L16 22 L8 34 L-8 34 L-16 22 L-13 9Z'),240,'#2f9f8c',0,9,120)},
+troca:()=>{dadinho(-20,14,-.2,1,BO,[[-8,-8],[8,8]]);dadinho(21,-13,.2,1,RE,[[0,0],[-8,-8],[8,8]]);line(P('M-34-16 Q-26-40 -2-36'),6,232,GO,1);put(P('M-6-48 L10-34 L-8-26Z'),235,GO,1,3,150);line(P('M36 16 Q28 40 4 36'),6,232,GO,1);put(P('M8 48 L-8 34 L10 26Z'),235,GO,1,3,150)},
+funde:()=>{const p=new Path2D();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?17:i%4?33:45;p[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r-2)}p.closePath();put(p,170,'#ffb43c',0,8,80);dadinho(-19,10,-.32,1.05,BO,[[-8,-8],[8,8]]);dadinho(19,10,.32,1.05,BO,[[-8,-8],[8,8],[0,0]]);}});
 function plate(k,elite){const r=RIM[k],R=70;let o;
  if(k=='stop'){o=new Path2D();for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;o[i?'lineTo':'moveTo'](Math.cos(a)*76,Math.sin(a)*76)}o.closePath()}else{o=circ(0,0,R);
   if(elite||k==5){const n=k==5?16:10,p=new Path2D();for(let i=0;i<n;i++){const a=(i+.5)*Math.PI*2/n,w=k==5?.13:.2,L=k==5?(i%2?86:80):86;p.moveTo(Math.cos(a-w)*64,Math.sin(a-w)*64);p.lineTo(Math.cos(a)*L,Math.sin(a)*L);p.lineTo(Math.cos(a+w)*64,Math.sin(a+w)*64);p.closePath()}put(p,205,r[0],1,7,60)}}
@@ -57,5 +69,6 @@ function rune(c,id,ln){const K='r'+id;let o=CA.get(K);if(!o){const L=begin(),G=m
 // dá relevo a um desenho chapado: o claro sobe, o escuro afunda, e a luz faz o resto
 function relief(src){const L=begin(),G=S/src.width;for(const x of L.map(c=>c.getContext('2d')))x.setTransform(1,0,0,1,0,0);cg.drawImage(src,0,0,S,S);const d=cg.getImageData(0,0,S,S),H=hg.createImageData(S,S),M=mg.createImageData(S,S);for(let q=0;q<d.data.length;q+=4){const R=d.data[q],V=d.data[q+1],B=d.data[q+2],l=R*.35+V*.5+B*.15,a=d.data[q+3],gold=R>120&&R-B>70&&V>70?.75:Math.abs(R-B)<34&&l>95?.55:0,h=60+l*.62;for(let k=0;k<3;k++){H.data[q+k]=a?h:0;M.data[q+k]=gold*255}H.data[q+3]=M.data[q+3]=255;if(a>0){for(let k=0;k<3;k++)d.data[q+k]=Math.min(255,d.data[q+k]*1.04)}}
  hg.putImageData(H,0,0);mg.putImageData(M,0,0);cg.putImageData(d,0,0);return lit(...L)}
-window.Token={token,rune,relief};
+function botao(c,k,b){const L=begin();placa(b);at(0,0,0,.98,GL[k]);show(c,lit(...L))}
+window.Token={token,rune,relief,botao};
 })();

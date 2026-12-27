@@ -1027,5 +1027,9 @@ add([ // rodada 2: textos do agente 1
 ["Seus dados","Your dice","Tus dados","Deine Würfel","Ваши кости","手持ちのダイス"],
 ["Física dos dados","Dice physics","Física de los dados","Würfelphysik","Физика костей","ダイスの物理演算"],
 ["Leve um destes. A força média mostra quanto o seu exército muda.","Take one of these. Average strength shows how much your army changes.","Llévate uno. La fuerza media muestra cuánto cambia tu ejército.","Nimm eins davon. Die Stärke im Schnitt zeigt, wie sich dein Heer ändert.","Возьмите что-то одно. Средняя сила показывает, как изменится ваша армия.","どれか1つを選ぼう。平均戦力で軍の変化がわかる。"],
+["Reordenar", "Reorder", "Reordenar", "Umordnen", "Порядок", "並べ替え"],
+["Fundir", "Fuse", "Fundir", "Fusion", "Сплавить", "融合"],
+["Melhorias disponíveis", "Upgrades available", "Mejoras disponibles", "Ausbau möglich", "Есть улучшения", "強化できます"],
+["Nenhuma ainda", "None yet", "Ninguna aún", "Noch keine", "Пока нет", "まだなし"],
 ]);
 })(typeof module=='object'?module.exports:window);
