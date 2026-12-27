@@ -704,6 +704,12 @@ body[data-l=b][data-p=shop] :is(#rT,#rS){top:max(calc(var(--ty) + 146px*var(--k)
 @media(max-width:820px){:is(:lang(de),:lang(ru)) #mB nav #nC{font-size:28px}#mB nav [data-x=dia],#mB nav [data-x=cron]{order:7}#mB nav [data-x=opts]{order:8}}
 /* forja: os dados ficam sobre o pergaminho, então a carta é clara */
 body[data-p=target] #tray #kit button{border:1px solid #8a5a24;background:#fff3cf66;box-shadow:none}
+/* tesouro: a mesma placa escura das outras escolhas (antes era pergaminho, com letra escura) */
+body[data-p=chest] #tray #of button{background:linear-gradient(#2e1f15f2,#150d09f2)!important;color:#f3e3c0;padding:14px 16px!important}
+body[data-p=chest] #tray #of button:has(b.r1){background:linear-gradient(#22394af2,#150d09f2 65%)!important}body[data-p=chest] #tray #of button:has(b.r2){background:linear-gradient(#573c17f2,#150d09f2 65%)!important}
+body[data-p=chest] #tray #of :is(b,span,.ba){color:#f3e3c0}body[data-p=chest] #tray #of i:not(.ar):not(.r1):not(.r2){color:#d9c39a!important}body[data-p=chest] #tray #of i.ar{color:#d9c39a}
+body[data-p=chest] #tray #of :is(.r1,i.r1){color:#9fd0f2}body[data-p=chest] #tray #of :is(.r2,i.r2){color:#ffd873}
+@media(max-width:900px){body[data-p=chest] #tray #of button{grid-template-columns:84px 1fr!important;column-gap:14px!important;padding:12px!important;align-items:center}body[data-p=chest] #tray #of canvas:is(.pd,.it){width:84px;height:84px;margin:0}}
 [data-contraste] .scr .sH,[data-contraste] :is(#lang,#modo){background:#050303!important}[data-contraste] #mB nav::before{background:#050303;border:2px solid #fff;inset:-10px 0}
 </style>
 <script src="demo.js"></script><script src="ajustes.js"></script><script src="lang.js"></script><script src="sim.js"></script><script src="tatica.js"></script><script src="top.js"></script><script src="fx.js"></script><script src="art.js"></script><script src="stage.js"></script><script src="token.js"></script><script src="map.js"></script><script src="mesa.js"></script><script src="dice.js"></script><script src="dado2d.js"></script><script src="molduras.js"></script><script src="premio.js"></script><script src="sfx.js"></script><script src="musica.js"></script>
