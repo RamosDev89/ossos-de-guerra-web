@@ -2,6 +2,7 @@
 // Os botões são os mesmos do resto do jogo (mesmos ids): aqui eles só mudam de lugar enquanto o mapa está aberto.
 //   Bancada.lay(p)  muda os botões de lugar e acerta as medidas   | Bancada.ui(r)  dados, relíquias e textos
 //   Bancada.cab()  desenhos dos botões e da faixa, em todas as telas
+//   Bancada.menu() desenhos do menu principal
 //   Bancada.topo / Bancada.pe   quanto a tela perde em cima e embaixo, em px
 (function(){
 const $=i=>document.getElementById(i),B=document.body,H=document.querySelector('header.w');let X,on=false,larga=null,placa=null,k=1;
@@ -20,6 +21,9 @@ function lay(p){const m=p=='map',g=innerWidth>900;k=g?Math.min(1.5,Math.max(.86,
  larga=m?g:null;
  if(m){B.style.setProperty('--bh',(g?126*k:bc.offsetHeight+8)+'px');painel()}}
 // imagens dos botões e da faixa do título, iguais em todas as telas
+let mk='';function menu(){const f=pinta('faixa',c=>Premio.enfeite(c,'faixa'));if(B.fx!=f){B.fx=f;B.style.setProperty('--faixa',f)}const n=document.querySelector('#mB nav');for(const[s,g]of[['#nN','ban'],['[data-x=fort]','forte'],['[data-x=marks]','glory'],['[data-x=rules]','livro'],['[data-x=opts]','roda'],['[data-x=dia]','sol'],['[data-x=cron]','rolo'],['#nQ','sai']]){const e=n.querySelector(s);e&&med(e,g,g=='forte'?'ouro':'bronze')}
+ // a madeira da bancada, do tamanho do menu
+ if(innerWidth<821||!n.offsetHeight)return;const u=parseFloat(getComputedStyle(n).width)/97,W=Math.round(u*99),h=n.offsetHeight+20,id=[W,h,Mold.madeira.complete].join();if(id==mk)return;mk=id;Mold.q=Math.min(2,Math.max(1,devicePixelRatio));n.style.setProperty('--doca',`url(${Mold.painel(W,h,0,h,-1).toDataURL('image/webp',.95)})`)}
 function cab(){for(const[b,g]of[['bM','menu'],['mute',X.G.snd?'som':'mudo'],['bO','troca'],['bU','funde']])med($(b),g,'bronze');med($('bF'),'forte','ouro');med($('bL'),'amuleto','verde');const h=document.querySelector('header h1');if(!h.im){h.im=1;h.style.setProperty('--im',pinta('faixa',c=>Premio.enfeite(c,'faixa')))}$('bM').setAttribute('aria-label','Menu');innerWidth>900&&h.offsetHeight&&cabe(h)}
 function rel(){cab();if(!on)return;const r=X.G.run,S=X.S,tt=X.tt,R=Object.keys(r.rel).filter(i=>r.rel[i]&&S.RELICS[i]).reverse(),L=[...(S.GENS[r.gen]?[['g_'+r.gen,S.GENS[r.gen]]]:[]),...R.map(i=>[i,S.RELICS[i]])],b=$('bL'),op=b.getAttribute('aria-expanded')=='true',e=q('.rs');
  b.hidden=false;b.disabled=!L.length;b.setAttribute('aria-label',tt(op?'Fechar relíquias':'Relíquias')+` (${L.length})`);
@@ -35,6 +39,6 @@ function ui(r){if(!on)return;const tt=X.tt,S=X.S,D=r.dice,mv=$('bO').getAttribut
 // nome comprido: diminui a letra só ali
 function cabe(e){e.style.removeProperty('--l');for(let l=Ajustes.letra;l>.6&&e.scrollWidth>e.clientWidth+1;l-=.04)e.style.setProperty('--l',l.toFixed(2))}
 q('.rs').addEventListener('click',e=>{if(e.target.tagName=='CANVAS')$('bL').click()});
-Mold.madeira.addEventListener('load',()=>{pk='';painel()});
-window.Bancada={lay,cab,ui,rel,init:x=>{X=x;addEventListener('resize',()=>{lay(B.dataset.p);on&&ui(X.G.run);cab()})},get topo(){return on&&larga?62*k:0},get pe(){return on&&larga?168*k:0},get barra(){return on&&larga?130*k:14}};
+Mold.madeira.addEventListener('load',()=>{pk=mk='';painel();menu()});
+window.Bancada={lay,cab,menu,ui,rel,init:x=>{X=x;addEventListener('resize',()=>{lay(B.dataset.p);on&&ui(X.G.run);cab();menu()})},get topo(){return on&&larga?62*k:0},get pe(){return on&&larga?168*k:0},get barra(){return on&&larga?130*k:14}};
 })();
