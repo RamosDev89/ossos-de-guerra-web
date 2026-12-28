@@ -231,7 +231,7 @@
     const form = FORMS[plan.form] ? plan.form : 'linha', fx = FX[form], by = {};
     for (const tr of flat(trs)) {
       const c = tr.hero || tr.boss ? 1 : Math.max(1, Math.round(tr.n * mul)), f = tr.n / c, s = stat(tr, m), b = T[tr.t], big = !!(tr.hero || tr.boss);
-      for (let i = 0; i < c; i++) { const u = { side, gid: tr.gid, t: tr.t, q: tr.q, big, boss: !!tr.boss, bo: tr.bo || null, cmd: big, fl: false, hp: s.hp * f, max: s.hp * f, dmg: s.dmg * f * (1 + (fx.dano || 0)), cd0: s.cd, cd: R() * s.cd * .6, r: b.r * (rel.aljava && tr.t == 8 ? 1.6 : 1) + (big ? 5 : 0), sp: b.sp * (fx.passo || 1) * (rel.botas ? 1.25 : 1), x: 0, y: 0, ox: 0, oy: 0, hit: 0, atk: 0, walk: R() * 9, tg: null, rt: R() * .3,
+      for (let i = 0; i < c; i++) { const u = { side, gid: tr.gid, t: tr.t, q: tr.q, big, boss: !!tr.boss, bo: tr.bo || null, cmd: big, fl: false, hp: s.hp * f, max: s.hp * f, dmg: s.dmg * f * (1 + (fx.dano || 0)), cd0: s.cd, cd: R() * s.cd * .6, r: b.r * (rel.aljava && tr.t == 8 ? 1.6 : 1) + (big ? 5 : 0), sp: b.sp * (fx.passo || 1) * (rel.botas ? 1.25 : 1), x: 0, y: 0, ox: 0, oy: 0, hit: 0, atk: 0, walk: R() * 9, tg: null, rt: R() * .3, vi: .9 + R() * .2, at: 0,
         ls: tr.ls || 0, sw: (tr.sw || 0) + (b.sw || 0) + (rel.flecha && tr.t == 8 && R() < .5 ? 1 : 0), rev: rel.cova && tr.t > 10 && R() < .35 ? 1 : rel.juramento && tr.hero ? .5 : rel._gen == 'cinza' && !big && R() < .3 ? .5 : 0, imm: !!(m.esc && tr.boss), form, ch: (fx.ini || 0) + (rel.primeiro ? 1 : 0), gd: rel.casca ? 1 : 0, raio: big && rel.heroi && tr.hero ? 1.4 : 1 };
         out.push(u); (by[tr.gid] = by[tr.gid] || []).push(u); }
     }
@@ -307,6 +307,13 @@
   function seek(B, u, r) {
     const G = B.gr, h = G.h[1 - u.side], x0 = Math.max(0, (u.x - r) / CE | 0), x1 = Math.min(G.C - 1, (u.x + r) / CE | 0), y0 = Math.max(0, (u.y - r) / CE | 0), y1 = Math.min(G.W - 1, (u.y + r) / CE | 0); let bd = r, bt = null;
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) for (let k = h[j * G.C + i]; k >= 0; k = G.nx[k]) { const v = G.L[k]; if (v.hp <= 0 || (v.imm && B.esc)) continue; let d = hyp(v.x - u.x, v.y - u.y); if (v.big) d -= 5; if (u.t == 12 && v.t == 8) d *= .6; if (d < bd) bd = d, bt = v; }
+    return bt;
+  }
+  // Cada soldado escolhe o próprio alvo (jogo base): perto, que ele vença e com menos companheiros já em cima. Assim a tropa se abre e cerca, em vez de andar em bloco
+  const preco = (u, v, d) => (d - (v.big ? 5 : 0)) * (beats(u.t, v.t) ? .8 : 1) + (v.big ? .8 : 5) * Math.max(0, (v.at | 0) - (v == u.tg ? 1 : 0));
+  function mira(B, u, r) {
+    const G = B.gr, h = G.h[1 - u.side], x0 = Math.max(0, (u.x - r) / CE | 0), x1 = Math.min(G.C - 1, (u.x + r) / CE | 0), y0 = Math.max(0, (u.y - r) / CE | 0), y1 = Math.min(G.W - 1, (u.y + r) / CE | 0); let bd = 1e9, bt = null;
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) for (let k = h[j * G.C + i]; k >= 0; k = G.nx[k]) { const v = G.L[k]; if (v.hp <= 0 || (v.imm && B.esc)) continue; const d = hyp(v.x - u.x, v.y - u.y); if (d > r) continue; const c = preco(u, v, d); if (c < bd) bd = c, bt = v; }
     return bt;
   }
   // Alvos extras ao redor de quem levou o golpe, com 70% do dano. Comandantes e chefes varrem o que sobrar do golpe
@@ -433,11 +440,12 @@
       {
         const fight = g.st == 'luta', arc = !!T[u.t].arc;
         if (!u.tg || u.tg.hp <= 0 || u.rt <= 0 || (u.tg.imm && B.esc)) {
-          u.rt = .3 + R() * .2; let t = null; const cc = g.cc;
-          if (cc && g.fo && g.fo.n) { if (cc.p) { let bd = (cc.p > 1 ? 70 : 24) * S; for (const v of g.fo.u) if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (d < bd) bd = d, t = v; } } }
+          u.rt = .3 + R() * .2; let t = null; const cc = g.cc, solto = MODO.s() && !u.boss;
+          if (cc && g.fo && g.fo.n) { if (cc.p) { let bd = (cc.p > 1 ? 70 : 24) * S; for (const v of g.fo.u) if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (d < (cc.p > 1 ? 70 : 24) * S) { const c = preco(u, v, d); if (c < bd) bd = c, t = v; } } } }
+          else if (solto && !arc && g.st != 'segura') { t = mira(B, u, 30); if (!t && g.fo && g.fo.n && hyp(g.fo.x - g.x, g.fo.y - g.y) < 105 * S) t = mira(B, u, 85 * S); }
           else t = seek(B, u, arc ? 16 : fight ? 44 : g.ord == 'segura' ? 26 : 32);
           if (!t && arc && g.fo && !(g.fo.boss && B.esc)) { let bd = 1e9; const E = g.fo.u; for (let k = 0; k < 7; k++) { const v = E[ri(E.length)]; if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (d < bd) bd = d, t = v; } } }
-          u.tg = t;
+          if (u.tg) u.tg.at = (u.tg.at | 0) - 1; if (t) t.at = (t.at | 0) + 1; u.tg = t;
         }
         const v = u.tg;
         if (v) {
@@ -451,11 +459,11 @@
               if (g.chg !== undefined && B.t - g.chg < 1.5 && !u.cg) { u.cg = 1; if (g.brk === v.g_.gid) { if (!v.big) hurt(B, v, u, 1.5, 0); if (u.hp <= 0) continue; } else k += ((RG.carga[u.t] || 0) + (g.ord == 'carga' ? RG.cargaO : 0)) * (B.rl[u.side].espora ? 2 : 1) * (v.g_.set > 1.5 && !face(u, v) ? .3 : 1); }
               hurt(B, u, v, k); splash(B, u, v, (T[u.t].sweep || 1) - 1 + (u.big ? 2 : 0) + (u.sw || 0), k);
             } } }
-          else if (!arc || close) { mx = dx / d; my = dy / d; sp = u.sp * (d > 20 ? Math.sqrt(S) : 1); }
+          else if (!arc || close) { mx = dx / d; my = dy / d; sp = u.sp * (d > 20 ? Math.sqrt(S) : 1) * (u.vi || 1); }
         } 
         if (!sp && !(v && hyp(v.x - u.x, v.y - u.y) <= (arc ? u.r * S : u.r * 1.2) + (v.big ? 6 : 0))) {
           if (fight && (g.ord != 'segura' || g.eng > .3) && !arc && g.fo) { const dx = g.fo.x - u.x, dy = g.fo.y - u.y, d = hyp(dx, dy) || 1; mx = dx / d; my = dy / d; sp = u.sp * Math.sqrt(S) * .8; }
-          else if (!(arc && v && g.st != 'marcha')) { const dx = g.ax + u.ox * g.c - u.oy * g.s - u.x, dy = g.ay + u.ox * g.s + u.oy * g.c - u.y, d = hyp(dx, dy); if (d > 1.5) { mx = dx / d; my = dy / d; sp = Math.min(g.sp * S * 1.45 * (g.corre ? RG.volta : 1), d * 4 + 4); } }
+          else if (!(arc && v && g.st != 'marcha')) { const A = MODO.s() && g.st == 'marcha' && !u.big ? (g.corre ? 11 : 3.5) * Math.min(1, B.t / 2) : 0, dx = g.ax + u.ox * g.c - u.oy * g.s - u.x + A * Math.sin(B.t * u.vi * 1.7 + u.oy * 1.3 + u.jx * 4), dy = g.ay + u.ox * g.s + u.oy * g.c - u.y + A * Math.cos(B.t * u.vi * 1.4 + u.ox * 1.7 + u.jy * 4), d = hyp(dx, dy); if (d > 1.5) { mx = dx / d; my = dy / d; sp = (u.vi || 1) * Math.min(g.sp * S * 1.45 * (g.corre ? RG.volta : 1), d * 4 + 4); } }
         }
       }
       if (sp) { u.x += mx * sp * dt; u.y += my * sp * dt; u.walk += dt * sp * .3 / S; }
@@ -463,7 +471,8 @@
       // Espaço entre companheiros
       const h = G.h[u.side], w = 11.5, ci = u.x / CE | 0, cj = u.y / CE | 0; let px = 0, py = 0;
       for (let j = Math.max(0, cj - 1), j1 = Math.min(G.W - 1, cj + 1); j <= j1; j++) for (let c = Math.max(0, ci - 1), c1 = Math.min(G.C - 1, ci + 1); c <= c1; c++) for (let k = h[j * G.C + c]; k >= 0; k = G.nx[k]) { const v = G.L[k]; if (v == u) continue; const ax = u.x - v.x, ay = u.y - v.y; if (ax > w || ax < -w || ay > w || ay < -w) continue; const e = hyp(ax, ay) || .1; if (e < w) px += ax / e * (w - e), py += (ay / e || .5) * (w - e); }
-      if (px || py) { const e = hyp(px, py), m = Math.min(26 * dt * Math.min(e, 3) / e, 1); u.x += px * m; u.y += py * m; }
+      if (px || py) { if (sp && u.tg && MODO.s() && px * mx + py * my < 0) { const k = (px * -my + py * mx) || u.jy, l = hyp(px, py) * .9 * (k < 0 ? -1 : 1); px += -my * l; py += mx * l; } // companheiro no caminho: contorna em vez de empurrar
+        const e = hyp(px, py), m = Math.min(26 * dt * Math.min(e, 3) / e, 1); u.x += px * m; u.y += py * m; }
       u.x = Math.max(4, Math.min(F.w - 4, u.x)); u.y = Math.max(3, Math.min(F.h - 3, u.y));
     }
     const P = B.pr; B.pr = P.filter(p => { p.t += dt; const k = p.t / p.T; p.x = p.sx + (p.g.x - p.sx) * k; p.y = p.sy + (p.g.y - p.sy) * k; if (k >= 1) { hurt(B, p.a, p.g, p.m); splash(B, p.a, p.g, (p.a.big ? 2 : 0) + p.a.sw, p.m); return false; } return true; });
@@ -474,7 +483,7 @@
   // ================= CAMPANHA =================
   // Escala inimiga por batalha w (1, 2, 3...): nk = batalhas por dado extra, h/d = vida e dano (base e crescimento),
   // q/l = batalhas por qualidade e nível, b = chefe (base, por batalha), ini = ajuste por batalha (suaviza a entrada de cada dado extra), inf = ritmo após a 12ª
-  const E = { z: 1.12, nk: 2.5, h: 1.06, hk: 1.08, d: 1.06, dk: 1.065, q: 9, l: 6, b: 1.5, bk: .27, ini: [.55, .68, .8, .92, .87, 1.04, 1.12, .99, .97, .87, .935, .985], inf: 1.1 };
+  const E = { z: 1.24, nk: 2.5, h: 1.06, hk: 1.08, d: 1.06, dk: 1.065, q: 9, l: 6, b: 1.5, bk: .27, ini: [.55, .68, .8, .92, .87, 1.04, 1.12, .99, .97, .87, .935, .985], inf: 1.1 };
   const LEN = 6, GOAL = 6; // batalhas por ato e por campanha
   const HZ = {
     nevoa:   { n: 'Névoa', d: 'Você tem 1 nova rolagem a menos' },
