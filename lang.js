@@ -637,7 +637,7 @@ add([
 ["Alcance de lança", "Spear reach", "Alcance de lanza", "Reichweite des Speers", "Дальность копья", "槍の長い間合い"],
 ["Lobo", "Wolf", "Lobo", "Wolf", "Волк", "狼"],
 ["Lobos", "Wolves", "Lobos", "Wölfe", "Волки", "狼"],
-["Rápido, caça arqueiros", "Fast, hunts archers", "Rápido, caza arqueros", "Schnell, jagt Bogenschützen", "Быстрый, охотится на лучников", "素早く弓兵を狙う"],
+["Dá a volta e caça arqueiros", "Flanks and hunts archers", "Rodea y caza arqueros", "Umgeht die Front, jagt Bogenschützen", "Обходит с фланга, охотится на лучников", "回り込んで弓兵を狩る"],
 ["Camponês", "Peasant", "Campesino", "Bauer", "Крестьянин", "農民"],
 ["Camponeses", "Peasants", "Campesinos", "Bauern", "Крестьяне", "農民"],
 ["Vence pelo número", "Wins by numbers", "Vence por número", "Siegt durch Masse", "Берёт числом", "数で勝つ"],

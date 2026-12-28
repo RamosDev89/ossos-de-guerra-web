@@ -388,7 +388,7 @@ body.plano #cv{touch-action:none}
 /* - */
 
 /* == RODADA 2, css do agente 3: inserir abaixo == */
-body[data-p=roll] #dH:not([hidden]){bottom:calc(100% + 78px)}
+body[data-p=roll] #dH:not([hidden]){bottom:calc(100% + var(--fx,78px))}
 @media(min-width:901px) and (max-width:1240px){body[data-p=roll] #act #bG{grid-column:1/3;font-size:26px;min-height:54px}body[data-p=roll] #act #bR{min-height:44px;padding-block:2px;font-size:18px}}
 /* história inicial */
 #hist{position:fixed;inset:0;z-index:30;background:#070405;overflow:hidden}#hist[hidden]{display:none}.hQ,.hF,.hK,.hK img,.hK b,.hE{position:absolute;inset:0;width:100%;height:100%}.hF{animation:hin .9s ease-out both;overflow:hidden}.hF.fora{animation:hout .9s ease-in both}@keyframes hin{from{opacity:0}}@keyframes hout{to{opacity:0}}
@@ -1133,7 +1133,9 @@ function dice(m,V){const r=G.run,n=node(),ns=hid(),wait=ns||!B.idle,mo=mv!==null
 let whyK=null,whyM=null;function why(r,m,i){const d=r.dice[i],t=m[i],f=r.faces[i],k=M(),x=d.l||0,base=(f+x)*k,n=qt(t),pct=Math.round(t.q*25),W=t.why.filter(w=>w!=tt('Comandante'));
  const A=t.hero?tt('Saiu {0}: em vez de poucos soldados, vem um comandante com uma guarda.',f)+(t.esc?' +'+t.esc*k+' '+low(d.t)+' ('+tt('em toda rolagem')+').':''):`${k>1?f+' × '+k:f}${x?' + '+x*k+' ('+tt('em toda rolagem')+')':''} = ${base==n?`<b>${name(t)}</b>`:base+AR+`<b>${name(t)}</b>`}`;
  return`<span><b>${which(r,i)}</b> ${A}</span><span>${tt('Qualidade')}: <b class="q${Math.min(5,t.q)}">${S.qn(t.q)}</b>${t.q?', '+tt('+{0}% de vida e dano',pct):''}${W.length?' ('+W.join(', ')+')':''}${t.q||W.length?'':'. '+tt('Números iguais e a face máxima melhoram a tropa.')}</span>`}
-function whyUI(mo){const e=$('dH'),r=G.run;e.hidden=!mo&&!whyM;e.className=mo?'hint':'hint why';e.setAttribute('aria-live',mo?'polite':'off');if(mo){e.textContent=mvTxt(r);return}if(!whyM)return;let i=whyK;if(i===null||!r.dice[i])i=Math.max(0,whyM.findIndex(t=>t.why.length));e.innerHTML=why(r,whyM,i);document.querySelectorAll('#dice .die').forEach((b,j)=>b.classList.toggle('wy',j==i&&r.dice.length>1))}
+// a descrição do dado fica acima da faixa da previsão, seja qual for a altura dela
+const fxA=()=>{const t=$('tray').getBoundingClientRect(),f=$('force').getBoundingClientRect();if(t.height&&f.height)$('tray').style.setProperty('--fx',Math.max(20,Math.round(t.top-f.top+6))+'px')};new ResizeObserver(fxA).observe($('stp'));
+function whyUI(mo){requestAnimationFrame(fxA);const e=$('dH'),r=G.run;e.hidden=!mo&&!whyM;e.className=mo?'hint':'hint why';e.setAttribute('aria-live',mo?'polite':'off');if(mo){e.textContent=mvTxt(r);return}if(!whyM)return;let i=whyK;if(i===null||!r.dice[i])i=Math.max(0,whyM.findIndex(t=>t.why.length));e.innerHTML=why(r,whyM,i);document.querySelectorAll('#dice .die').forEach((b,j)=>b.classList.toggle('wy',j==i&&r.dice.length>1))}
 for(const v of['pointerover','focusin'])$('dice').addEventListener(v,e=>{const b=e.target.closest('.die');if(b&&whyK!==+b.dataset.i){whyK=+b.dataset.i;if(whyM&&mv===null)whyUI(false)}});
 const ov=document.createElement('canvas');ov.id='toss';ov.hidden=true;ov.setAttribute('aria-hidden','true');document.body.append(ov);
 // Lançamento 3D: a tela de rolagem cobre a bandeja e um pouco acima, e cada dado para exatamente no lugar dele
