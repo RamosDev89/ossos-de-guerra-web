@@ -1,7 +1,7 @@
 // Galeria: artes prontas (img/*.webp). Enquanto uma imagem não chega, vale o desenho antigo.
 (function(){
 const IT='chumbo couraca tambor fogo tributo vinganca infinito fenix amarra gemeos trio escada mista bolsao coroa heroi linhagem juramento lenda presas foice enxame cova mare espelho nobreza solitario vazio bigorna titan cupom juros sobra soldo vida dano mao recruta bolsa band ouro sorte h_nevoa h_silencio h_fome h_furia h_maldicao h_eclipse h_ceifa h_escolta'.split(' '),IT2='balanca espinha coveiro mascara'.split(' '),SCN='altar mercenarios ossuario aposta ferreiro caravana vila road forge chest won end'.split(' '),IM={},T=192,COL=8;
-const get=n=>{let o=IM[n];if(!o){const i=new Image();o=IM[n]={i,ok:false,q:[]};i.onload=()=>{o.ok=true;for(const f of o.q)f();o.q=[]};i.src='img/'+n+'.webp'}return o};
+const get=n=>{let o=IM[n];if(!o){const i=new Image();o=IM[n]={i,ok:false,q:[]};i.onload=()=>{o.ok=true;for(const f of o.q)f();o.q=[]};i.onerror=()=>{o.err=1;o.fim&&o.fim()};i.src='img/'+n+'.webp'}return o};
 const when=(n,f)=>{const o=get(n);if(o.ok)return f(),true;o.q.push(f);return false};
 // item(c,id,'?'): peça da vitrine; com '?' ela fica coberta pela sombra
 const IT3='espora punhal estacas aljava flecha voz torto fileira ancora ampulheta febre rosario treze abismo irmandade sucessor caca pobreza relicario cabecas paves cisne g_ilda g_sarto g_cinza'.split(' '),IT4='ferradura hasta amolar pao botas guarda corvo mortalha corrente remendo primeiro casca sanguessuga poucos vidro dizimo trofeu aprendiz arauto negro'.split(' '),CHF='mae cobrador touro juiz portao irmaos'.split(' ');
@@ -24,10 +24,10 @@ function fort(c,lv,max,t,still,tier){if(!get('fort').ok)return false;const x=big
  x.globalCompositeOperation='lighter';[[4,106],[86,106],[234,106],[314,106]].forEach(([a,b],i)=>glow(x,a*K,b*K,120+12*Math.sin(q*11+i*2),.17+.05*Math.sin(q*9+i*3)+.03*Math.sin(q*27+i)));if(lv.dano)glow(x,208*K,158*K,95,.16+.07*Math.sin(q*8));if(lv.sorte)glow(x,192*K,76*K,140,.13+.06*Math.sin(q*1.7),'70,230,205');x.globalCompositeOperation='source-over';return true}
 const A=window.Art,S=window.Stage;
 if(A){for(const[k,p]of[['relic',''],['up',''],['hazard','h_']]){const f=A[k];A[k]=(c,id,w)=>item(c,p+id,w)||f(c,id)}A.scene=(c,id)=>scene(c,id)}
-if(S){const f=S.fort,g=S.title,l=S.logo,tr=S.tierOf;S.shop=c=>scene(c,'banca');S.fort=(c,a,b,t,s)=>fort(c,a,b,t,s,tr)||f(c,a,b,t,s);S.title=(c,t,s)=>s&&c.closest('#ban')?scene(c,'title'):title(c,t,s)||g(c,t,s);S.logo=c=>{l(c);when('logo',()=>{const i=IM.logo.i;c.width=i.naturalWidth;c.height=i.naturalHeight;c.classList.add('hq');c.getContext('2d').drawImage(i,0,0)})}}
+if(S){const f=S.fort,g=S.title,l=S.logo,tr=S.tierOf;S.shop=c=>scene(c,'banca');S.fort=(c,a,b,t,s)=>fort(c,a,b,t,s,tr)||f(c,a,b,t,s);S.title=(c,t,s)=>s&&c.closest('#ban')?scene(c,'title'):title(c,t,s)||(get('menu').err?g(c,t,s):0);S.logo=c=>{l(c);when('logo',()=>{const i=IM.logo.i;c.width=i.naturalWidth;c.height=i.naturalHeight;c.classList.add('hq');c.getContext('2d').drawImage(i,0,0)})}}
 get('itens');get('itens2');get('menu');
 // o resto entra na fila sem atrapalhar a abertura
 const rest=['title','banca','fort','chest','forge',...SCN,...Object.keys(LT).flatMap(k=>[1,2,3].map(n=>'f_'+k+n))];let n=0;const step=()=>{if(n>=rest.length)return;const o=get(rest[n++]);o.ok?step():(o.i.addEventListener('load',step),o.i.addEventListener('error',step))};
 addEventListener('load',()=>setTimeout(()=>{step();step()},300));
-window.Gal={item,scene};
+const chega=n=>new Promise(f=>{const o=get(n);if(o.err)f();o.fim=f;when(n,f)});window.Gal={item,scene,pronto:Promise.all([chega('menu'),chega('logo')])};
 })();

@@ -24,7 +24,7 @@ for(const[k,i]of Object.entries({mods:0,rerolls:0,relic:1,offers:1,shop:1,glory:
 {const Q=window.Tatica;for(const[k,i]of[['unlocked',0],['auto',3],['valid',2],['zone',1]]){const f=Q[k];Q[k]=(...a)=>{if(day()&&(k!='auto'||a[3]))a[i]=DU;return f(...a)}}const f=Q.preview;Q.preview=(r,p,o)=>f(r,p,day()?{...o,up:DU}:o)}
 // O terceiro argumento marca mapas de referência (níveis de perigo): sempre os mesmos, em qualquer campanha
 S.map=(a,t,ref)=>ref===undefined?sub('map',()=>S0.map(a,t)):use(gen('ref|'+a+'|'+ref),()=>S0.map(a,t));
-for(const e of Object.values(S.EV))for(const o of e.o){const f=o.f;o.f=(r,up)=>sub('ev',()=>f(r,day()?DU:up))}
+for(const e of Object.values(S.EV))for(const o of e.o){const f=o.f;o.f0=f;o.f=(r,up)=>sub('ev',()=>f(r,day()?DU:up))}
 // Batalha do desafio: gerador próprio, passo único e o mesmo número de bonecos em qualquer aparelho
 S.units=(t,m,s,o)=>{return cur&&cur.b?sub('units',()=>S0.units(t,m,s,o)):S0.units(t,m,s,o)};
 S.battle=(a,b,o)=>{const B=S0.battle(a,b,o);if(day()&&cur&&cur.b)B.rng=gen(cur.k+'|luta');return B};
@@ -150,7 +150,7 @@ function wire(a,f){A=a;const w={...f};a.SCR.push('dia','cron');
  for(const k of['onward','choose','engraveOn','march'])w[k]=act(k,f[k]);
  w.enter=act('enter',(...x)=>{run().tn=0;return f.enter(...x)});
  const sold=(k)=>{const g=w[k];w[k]=(...x)=>{const r=run(),n=r=>(r.of||[]).filter(o=>o&&o.sold).length,b=n(r),shop=r.phase=='shop'||r.pend&&r.pend.from=='shop';g(...x);if(shop&&n(r)>b){r.buy=(r.buy|0)+1;a.save()}}};sold('choose');sold('engraveOn');
- const rr=act('reroll',f.reroll);w.reroll=()=>{const r=run(),n=r.rr,b=r.faces&&same(r,r.faces);rr();if(r.rr<n&&!r.rr&&b<3&&same(r,r.faces)>2)grant('FEAT_LAST_REROLL',1700)};
+ w.azarar=act('azarar',f.azarar);w.revanche=act('revanche',f.revanche);const rr=act('reroll',f.reroll);w.reroll=()=>{const r=run(),n=r.rr,b=r.faces&&same(r,r.faces);rr();if(r.rr<n&&!r.rr&&b<3&&same(r,r.faces)>2)grant('FEAT_LAST_REROLL',1700)};
  const ov=act('over',f.over);w.over=()=>{const B=a.B,r=run(),n=a.node(),live=B&&!B.idle&&!B.done&&B.win!==null&&r.phase=='roll',c=live&&snap();if(live){const e=a.G.fo.e;for(const t of c.types){const x=e[t]=e[t]||{w:0,l:0};x[B.win?'w':'l']++}
    if(B.win){if(r.day)r.sc=(r.sc|0)+(PT[n.k]||100)+10*(r.rr|0)}else r.ls=(r.ls|0)+1;if(r.day)a.G.dia[r.day]={...a.G.dia[r.day],s:r.sc|0,w:n.w}}
   ov();if(live){r.tn=(r.tn|0)+1;if(B.win){won(c);counts()}a.save()}};

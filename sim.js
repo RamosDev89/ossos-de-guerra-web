@@ -271,7 +271,7 @@
     const ga = a.g_, gv = v.g_, f = FX[v.form] || {}, fa = FX[a.form] || {}; if (z === undefined) z = face(a, v);
     if (beats(a.t, v.t)) m *= T[a.t].g;
     const arc = T[a.t].arc; if (!z && v.t == 22) m *= arc ? .3 : .6;
-    if (v.bo) { if (v.bo == 'portao' && B.al[v.side] > .5) m *= .5; if (v.stun > 0) m *= 1.6; }
+    if (v.bo) { if (v.bo == 'portao' && B.al[v.side] > .5) m *= .65; if (v.stun > 0) m *= 1.6; }
     if (a.bo == 'irmaos' && B.furia) m *= 1.6;
     const ra = B.rl[a.side], rv = B.rl[v.side];
     if (ra.punhal && v.hp < v.max * .5) m *= 1.35; if (ra._gen == 'sarto' && beats(a.t, v.t)) m *= 1.25;
@@ -442,7 +442,7 @@
   // ================= CAMPANHA =================
   // Escala inimiga por batalha w (1, 2, 3...): nk = batalhas por dado extra, h/d = vida e dano (base e crescimento),
   // q/l = batalhas por qualidade e nível, b = chefe (base, por batalha), ini = ajuste por batalha (suaviza a entrada de cada dado extra), inf = ritmo após a 12ª
-  const E = { nk: 2.5, h: 1.06, hk: 1.08, d: 1.06, dk: 1.065, q: 9, l: 6, b: 1.5, bk: .27, ini: [.55, .68, .8, .92, .87, 1.04, 1.12, .99, .97, .87, .935, .985], inf: 1.1 };
+  const E = { z: 1.08, nk: 2.5, h: 1.06, hk: 1.08, d: 1.06, dk: 1.065, q: 9, l: 6, b: 1.5, bk: .27, ini: [.55, .68, .8, .92, .87, 1.04, 1.12, .99, .97, .87, .935, .985], inf: 1.1 };
   const LEN = 6, GOAL = 6; // batalhas por ato e por campanha
   const HZ = {
     nevoa:   { n: 'Névoa', d: 'Você tem 1 nova rolagem a menos' },
@@ -472,9 +472,9 @@
     const pool = shuf(TYPES).slice(0, Math.min(3, 1 + Math.floor(n / 2))), dice = [];
     if (w > 3 && n > 1 && pool.length > 1 && R() < (w < 6 ? .45 : .7)) pool[pool.length - 1] = pick(FOES); // tropa que só o inimigo tem
     for (let i = 0; i < n; i++) dice.push({ t: pool[i % pool.length], q: Math.min(4, Math.floor((w + i) / E.q)), l: Math.floor((w + i) / E.l) });
-    const tr = dice.map(d => ({ t: d.t, n: Math.max(2, Math.round((T[d.t].sz || d.t) * (.4 + R() * .35))) + d.l * Math.max(1, Math.round((T[d.t].sz || d.t) / 8)), q: d.q + (el ? 1 : 0) + (tier > 3 ? 1 : 0), why: [] }));
+    const tr = dice.map(d => ({ t: d.t, n: Math.max(2, Math.round((T[d.t].sz || d.t) * (.4 + R() * .35))) + d.l * Math.max(1, Math.round((T[d.t].sz || d.t) / 8)), x: d.l * Math.max(1, Math.round((T[d.t].sz || d.t) / 8)), q: d.q + (el ? 1 : 0) + (tier > 3 ? 1 : 0), why: [] }));
     if (boss) { bo = bo || chief(w, tier); const b = BOSS[bo]; for (let i = 0; i <= (b.dois | 0); i++) tr.push({ t: b.t, n: 1, q: tier > 3 ? 2 : 1, boss: (E.b + w * E.bk) * b.k, bo, why: [] }); }
-    const z = (E.ini[w - 1] || 1) * E.inf ** Math.max(0, w - GOAL);
+    const z = E.z * (E.ini[w - 1] || 1) * E.inf ** Math.max(0, w - GOAL);
     tr.forEach((t, i) => t.gid = i); if (el && w > 3 && tr.length > 1) { const t = tr[0]; Object.assign(t, { hero: true, hs: t.t, esc: Math.max(1, t.n - 1), eq: t.q, n: 1 }); } // elites trazem um comandante
     const zz = tier > 8 && (el || boss) ? 1.12 : 1;
     return { tr, w, tier: tier | 0, sd: 1 + ri(1e9), m: { hp: E.h * z * E.hk ** (w - 1) * (tier > 5 ? 1.08 : 1) * zz, dmg: E.d * z * E.dk ** (w - 1) * (tier > 7 ? 1.08 : 1) * zz }, boss, form: w < 3 || R() < .4 ? 'linha' : pick(w < 6 ? ['cunha', 'muralha', 'cerco'] : ['cunha', 'muralha', 'cerco', 'dispersa', 'quadrado']) };
@@ -558,12 +558,12 @@
   const isKept = (r, o) => (r.keep || []).some(x => same(x, o));
   // Trava ou solta; devolve true se ficou travado
   function keepItem(r, o, up) { r.keep = r.keep || []; if (isKept(r, o)) { r.keep = r.keep.filter(x => !same(x, o)); return false; } if (o.sold || r.keep.length >= keepMax(up)) return false; const { sold, ...c } = o; r.keep.push(c); return true; }
-  // Fusão: dois dados do mesmo tipo viram um. Soma qualidade e reforços, ganha +1 qualidade e +4 reforços. rune: 'i', 'j' ou o id da runa que fica; runas iguais somam os níveis
+  // Fusão: dois dados do mesmo tipo viram um. Soma qualidade e reforços, ganha +1 qualidade e +2 reforços. rune: 'i', 'j' ou o id da runa que fica; runas iguais somam os níveis
   const canFuse = r => { const o = []; r.dice.forEach((a, i) => r.dice.forEach((b, j) => { if (j > i && a.t == b.t) o.push([i, j]); })); return o; };
   function meld(a, b, rune) { a.q = (a.q || 0) + (b.q || 0) + 1; a.l = (a.l || 0) + Math.round((b.l || 0) / lvlUp(b)) * lvlUp(a); if (b.r) a.r = !a.r ? b.r : a.r.id == b.r.id ? { id: a.r.id, l: a.r.l + b.r.l } : rune == 'j' || rune === b.r.id ? b.r : a.r; return a; }
   const fusePreview = (r, i, j, rune) => { const a = r.dice[i], b = r.dice[j]; if (!a || !b || i == j || a.t != b.t) return null; const c = meld({ ...a }, b, rune); c.l += FUSE * lvlUp(c); return c; };
   function fuse(r, i, j, rune) { const c = fusePreview(r, i, j, rune); if (!c) return null; r.dice[i] = c; r.dice.splice(j, 1); const cut = a => Array.isArray(a) && a.length > j ? a.splice(j, 1) : 0; cut(r.faces); cut(r.lock); r.plan = null; r.keep = (r.keep || []).filter(o => o.i === undefined); (Array.isArray(r.of) ? r.of : []).forEach(o => { if (o && o.i !== undefined) { if (o.i == j) o.i = i; if (o.i > j) o.i--; } }); return r.dice[i > j ? i - 1 : i]; }
-  const FUSE = 4;
+  const FUSE = 2;
   // Raridade: 0 comum, 1 rara, 2 lendária. Sorte desloca a chance. min é respeitado; sem opção, devolve null.
   function relic(r, up, min = 0, not = []) {
     const s = .08 * sina(up.sorte), x = R(), want = Math.max(min, x < .07 + s * .5 ? 2 : x < .34 + s ? 1 : 0);
@@ -581,6 +581,21 @@
     for (let g = 0; o.length < 3 && g < 60; g++) { const x = R(); add(x < .34 ? { k: 'lvl', i: ri(n) } : x < .6 ? { k: 'forge', i: ri(n) } : x < .8 ? rune(r) : { k: 'gold', g: 6 + Math.floor(node.w / 2) }); }
     return o;
   }
+  // Aposta antes de rolar: paga 10 de ouro, o inimigo fica 20% mais forte e a vitória dá duas recompensas
+  const BET = { g: 10, k: 1.2 };
+  const forte = en => ({ ...en, m: { ...en.m, hp: en.m.hp * BET.k, dmg: en.m.dmg * BET.k } });
+  function aposta(r, node) { if (r.gold < BET.g || node.bet) return false; r.gold -= BET.g; node.bet = node.en.m; node.en = forte(node.en); return true; }
+  const desfaz = node => { if (node.bet) { node.en = { ...node.en, m: node.bet }; delete node.bet; } };
+  // Azarar: rola de novo uma tropa inimiga, menos o chefe. Pode sair qualquer face
+  const azaravel = t => !t.boss && !t.bo, azara = (en, i) => { const t = en.tr[i]; if (!t || !azaravel(t)) return null; const n = 1 + ri(T[t.t].sz || t.t) + (t.x | 0), k = t.hero ? 'esc' : 'n', a = t[k]; en.tr[i] = { ...t, [k]: Math.max(1, t.hero ? n - 1 : n) }; return [a, en.tr[i][k]]; };
+  // Revanche: dois mercenários à escolha, por uma luta só. O primeiro é o tipo que melhor enfrenta este inimigo
+  const MERC = 12;
+  function revanche(r, node) { const L = node.en.tr, W = t => L.reduce((a, e) => { const n = (e.hero ? e.esc | 0 : 0) + e.n; return a + n * ((beats(t, e.t) ? 1 : 0) - (beats(e.t, t) ? 1 : 0)); }, 0), S0 = shuf(TYPES).sort((a, b) => W(b) - W(a)); return [S0[0], pick(S0.slice(1, 4))]; }
+  const mercenario = (r, t) => { r.gold -= MERC; r.dice.push({ t, q: 0, l: 0, m: 1 }); };
+  function dispensa(r) { for (let i = r.dice.length - 1; i >= 0; i--) if (r.dice[i].m) { r.dice.splice(i, 1); for (const k of ['faces', 'lock']) if (r[k] && r[k].length > i) r[k].splice(i, 1); } }
+  // A ordem dos dados só importa para algumas runas e relíquias: mede se alguma troca muda a força
+  const ordem = r => { const n = r.dice.length; if (n < 2) return false; if (r.rel.aprendiz) return true; const c = ctx({ ...r, phase: 'x' }), P = (D, F) => power(resolve(D, F, c), {}), sw = (a, i, j) => { const b = [...a]; [b[i], b[j]] = [b[j], b[i]]; return b; };
+    for (let k = 0; k < 4; k++) { const F = r.dice.map((d, i) => 1 + (i * 7 + k * 5 + 3) % d.t), v = P(r.dice, F); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (Math.abs(P(sw(r.dice, i, j), sw(F, i, j)) / v - 1) > .004) return true; } return false; };
   function shop(r, up) {
     const o = [], n = r.dice.length, i = ri(n), j = ri(n), a = relic(r, up), b = relic(r, up, 0, [a]);
     if (n < 8) for (const t of shuf(TYPES.filter(t => !banned(r, { k: 'die', t }))).slice(0, 2)) o.push({ k: 'die', t, p: 4 + 7 * n - 2 * (up.recruta || 0) });
@@ -631,11 +646,12 @@
   };
   // Mesma runa no mesmo dado sobe de nível; runa diferente substitui
   const engrave = (d, id) => d.r = d.r && d.r.id == id ? { id, l: d.r.l + 1 } : { id, l: 1 };
+  const LVL = 2; // reforços que um prêmio ou item de loja dá
   function take(r, o, target) {
     if (o.p && r.keep) r.keep = r.keep.filter(x => !same(x, o));
     if (o.k == 'die') r.dice.push({ t: o.t, q: 0, l: o.l || 0 });
-    if (o.k == 'lvl') { const d = r.dice[target ?? o.i]; d.l += lvlUp(d); }
-    if (o.k == 'forge') r.dice[target ?? o.i].q++;
+    if (o.k == 'lvl') { const d = r.dice[target ?? o.i]; d.l += LVL * lvlUp(d); }
+    if (o.k == 'forge') { const d = r.dice[target ?? o.i]; d.q++; d.l += lvlUp(d); }
     if (o.k == 'rune') engrave(r.dice[target], o.id);
     if (o.k == 'relic') r.rel[o.id] = 1;
     if (o.k == 'gold') r.gold += o.g;
@@ -644,5 +660,5 @@
   const qn = q => QN[q] || QN[5] + ' +' + (q - 5);
   if (LG) LG.bind(T, BOSS, GENS, RELICS, RUNES, UP, HZ, EV, FORMS, TIERS, QN);
   Object.defineProperty(HZ, 'escolta', { enumerable: false }); // só campanhas antigas ainda têm; fora das listas e das conquistas
-  root.Sim = { DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take };
+  root.Sim = { DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take, LVL, FUSE, BET, MERC, forte, aposta, desfaz, azaravel, azara, revanche, mercenario, dispensa, ordem };
 })(typeof module == 'object' ? module.exports : window);

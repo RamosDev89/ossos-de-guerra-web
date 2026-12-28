@@ -118,6 +118,17 @@
     hit(lg.retaguarda0, tt('Você ataca pela retaguarda')); hit(lg.flanco0, tt('Você ataca pelo flanco')); hit(lg.retaguarda1, tt('O inimigo chega às suas costas')); hit(lg.flanco1, tt('O inimigo pega o seu flanco')); hit(lg.parada1, tt('As lanças inimigas param a sua carga')); hit(lg.parada0, tt('Suas lanças param a carga inimiga')); hit(lg.cmd0, tt('Seu comandante costuma cair'));
     return { pct: Math.round(cl(w / n, .02, .98) * 100), why: why.slice(0, 3) };
   }
+  // Chance de vencer, luta a luta, para não travar a tela: e = chance(run, node, o); e.next() faz uma luta; e.w / e.n
+  // o: {up, mul, simples, rola: true para sortear os dados (no mapa), plan}. Sorteio próprio: não mexe no da campanha
+  function chance(run, node, o = {}) {
+    const s = S(), up = o.up || {}, en = o.en || node.en, hz = node.hz, em = s.foe(en, hz), g = gen(hash(JSON.stringify([run.dice, o.rola ? 0 : run.faces, en.tr, en.m.hp]))), mul = o.mul || 1, ep = enemy(en, undefined, o.simples);
+    const base = o.rola ? { ...run, phase: 'x' } : run, c = s.ctx(base, hz), m0 = s.mods(up, c), rr = s.rerolls(up, c), t0 = o.rola ? null : s.resolve(run.dice, run.faces, c);
+    const rolls = () => { let F = run.dice.map(s.roll), k = rr; for (; k > 0; k--) { const H = F.map((f, i) => f > run.dice[i].t * .5 || run.dice[i].t < 13 && s.resolve([run.dice[i]], [f], c)[0].hero); if (H.every(Boolean)) break; F = F.map((f, i) => H[i] ? f : s.roll(run.dice[i])); } const c2 = s.ctx({ ...run, phase: 'roll', faces: F, rr: k }, hz); return [s.resolve(run.dice, F, c2), s.mods(up, c2)]; };
+    // passo(ms): avança até acabar o tempo dado; next(): uma luta inteira
+    const abre = () => { const [tr, m] = t0 ? [t0, m0] : rolls(), pl = o.simples ? auto(tr, 'linha', null, {}) : o.plan || auto(tr, run.form || 'linha', null, up); return s.battle(s.units(tr, m, 0, { mul, plan: pl }), s.units(en.tr, em, 1, { mul, plan: ep })); };
+    return { n: 0, w: 0, B: null, passo(ms) { const old = Math.random, T = Date.now(); try { Math.random = g; const B = this.B = this.B || abre(); let k = 0; while (B.win === null && B.t < 150) { s.step(B, .05); if (++k % 6 == 0 && Date.now() - T >= ms) return this; }
+      if (B.win === null) { const h = q => B.u.reduce((a, u) => a + (u.side == q && u.hp > 0 ? u.hp : 0), 0) / (B.u.reduce((a, u) => a + (u.side == q ? u.max : 0), 0) || 1); B.win = h(0) > h(1); } this.n++; if (B.win) this.w++; this.B = null; } finally { Math.random = old; } return this; }, next() { const n = this.n; while (this.n == n) this.passo(1e9); return this; } };
+  }
   // Saves da rodada 1: quem já jogava mantém as quatro formações que tinha de graça
   function migrate(G) { G.up = G.up || {}; if (G.tv > 1) return G; if (!G.tv) { G.tv = 1; if (S().UP.forma && (G.best > 0 || G.st && G.st.win > 0)) { G.up.forma = Math.max(G.up.forma | 0, 3); G.up.mapas = Math.max(G.up.mapas | 0, 1); } }
     // Rodada 3: duas formações e uma tática viraram livres, e Quartel e Forja ganharam teto. O que foi pago a mais volta em glória
@@ -126,5 +137,5 @@
     for (const k of ['vida', 'dano']) if ((u[k] | 0) > 8) { v += pay(20, 1.55, 8, u[k]); u[k] = 8; } // agora vai a 30, com preço e ganho menores depois do 8
     if (v) { G.g = (G.g || 0) + v; G.dev = v; } return G; }
   if (LG) LG.bind(TACS, ORDS, ZN);
-  root.Tatica = { FORMS: FO, TACS, TAC: TA, ORDS, ZN, ALL: all, unlocked, auto, valid, zone, enemy, preview, troops, flip, migrate };
+  root.Tatica = { FORMS: FO, TACS, TAC: TA, ORDS, ZN, ALL: all, unlocked, auto, valid, zone, enemy, preview, chance, troops, flip, migrate };
 })(typeof module == 'object' ? module.exports : window);
