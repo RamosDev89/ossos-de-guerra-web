@@ -582,6 +582,7 @@ kbd{font:inherit}.pb{display:inline-grid;place-items:center;min-width:28px;heigh
 
 /* == RODADA 3, css do agente 4: inserir abaixo == */
 #dsk{position:fixed;z-index:60;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:min(620px,calc(100vw - 24px));padding:10px 18px 12px;background:linear-gradient(#f0dcae,#d2b173);color:#2b160b;border:3px solid #5a3417;box-shadow:0 0 0 2px #e9bd5c,0 10px 24px #000b;pointer-events:none;visibility:hidden;text-align:center;line-height:1.15}#dsk.on{visibility:visible}#dsk b,#dsk span{display:block;font-weight:400}#dsk b{font:700 26px/1.05 Serifa,'Jersey 25',serif}#dsk span{font-size:19px;margin-top:3px}
+#upd{position:absolute;z-index:4;right:max(22px,env(safe-area-inset-right));top:112px;width:min(360px,calc(100vw - 36px));padding:14px 18px 16px;background:linear-gradient(#f0dcae,#d2b173);color:#2b160b;border:3px solid #5a3417;box-shadow:0 0 0 2px #e9bd5c,0 10px 24px #000b;line-height:1.3}#upd b{display:block;font:700 24px/1.1 Serifa,serif}#upd p{margin:6px 0 0;font-size:16px;color:#2b160b}#upd div{display:flex;gap:10px;margin-top:12px}#ver button{margin-left:10px}
 #dsk.mal{background:linear-gradient(#8d2417,#5f130c);color:#ffe9bf;border-color:#2b0a06}#dsk.min{padding:4px 12px 5px}#dsk.min b{font-size:19px}#dsk.min span{display:none}
 /* - */
 /* - */
@@ -764,8 +765,10 @@ function aim(){const n=innerWidth<701,p=planOn(),f=!B.idle;Cam.pad=(p?n?[30,6,8,
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const u of B.u)if(u.hp>0){if(u.x<x0)x0=u.x;if(u.x>x1)x1=u.x;if(u.y<y0)y0=u.y;if(u.y>y1)y1=u.y}if(x1<x0){Cam.look(w);return}
  const m=f?16:12,bw=Math.max(x1-x0+m*2,n?70:120),bh=Math.max(y1-y0+m*2,40);Cam.look({x:(x0+x1-bw)/2,y:(y0+y1-bh)/2,w:bw,h:bh},mx)}
 const K=u=>KW*(u.boss?2.3:u.big?1.75:1),KS=u=>Math.max(K(u)*Cam.s*UZ,(u.big?.95:.6)*PR),fX=x=>(x+FM)*FS,fY=y=>(y+FM)*FS,A16=u=>((Math.round(u.fa/(Math.PI/8))%16)+16)%16;
+// Exércitos do infinito passam de mil soldados: aí cada boneco vale por vários, com a mesma força total
+const ME=(a,n)=>Math.min(M(),(innerWidth>900?750:420)/Math.max(1,S.count(a,1)+(n&&n.en?S.count(n.en.tr,1):0)));
 const cnt=tr=>tr.reduce((a,t)=>a+qt(t)+(t.esc||0)*M(),0);
-function armies(){const r=G.run,n=node(),ns=hid(),tr=ns?shown().map((t,i)=>t&&{...t,gid:i}).filter(Boolean):mine(),e=n&&n.en&&['roll','reward','end'].includes(r.phase);FW=S.field(S.count(tr,M()),e?S.count(n.en.tr,M()):0);const o={mul:M(),field:FW};
+function armies(){const r=G.run,n=node(),ns=hid(),tr=ns?shown().map((t,i)=>t&&{...t,gid:i}).filter(Boolean):mine(),e=n&&n.en&&['roll','reward','end'].includes(r.phase);const mu=ME(tr,n);FW=S.field(S.count(tr,mu),e?S.count(n.en.tr,mu):0);const o={mul:mu,field:FW};
  return S.battle(S.units(tr,mods(),0,{...o,plan:ns?null:myPlan()}),e?S.units(n.en.tr,S.foe(n.en,n.hz),1,{...o,plan:Tatica.enemy(n.en,undefined,SI())}):[],{field:FW})}
 // plano da batalha atual: o salvo, corrigido para os dados de agora, ou o automático
 // No modo Simples não há plano: as duas linhas avançam de frente
@@ -967,7 +970,7 @@ function view(r){const p=r.phase,of=()=>r.of.map(o=>offer(o,r));
  if(p=='note')return{t:(S.EV[r.ev]||{n:tt('Na estrada')}).n,s:r.note,c:[],b:[['go',tt('Seguir viagem')]]};
  if(p=='target'){const o=r.pend.o;return{t:o.k=='rune'?tt('Gravar runa: {0}',S.RUNES[o.id].n):tt('Forja'),s:o.k=='rune'?S.RUNES[o.id].d(1)+'. '+tt('Toque no dado que vai recebê-la. A mesma runa sobe de nível; outra substitui.'):tt('Escolha abaixo o dado que ganha +1 qualidade e um reforço.'),c:[],b:!r.dice.length?[['go',tt('Seguir viagem')]]:r.pend.from=='map'?[]:[['back',tt('Voltar')]]}}
  if(p=='won'&&window.DEMO)return{t:tt('Fim da demonstração'),s:tt('Você derrubou o primeiro chefe. Na versão completa a campanha continua por mais um ato, com {0} relíquias, {1} eventos, {2} chefes, {3} dificuldades, três generais, desafio do dia e modo infinito.',DEMO.rel,DEMO.ev,DEMO.ch,DEMO.dif),c:[],b:[['fim',tt('Encerrar campanha')]]};
- if(p=='won')return{t:tt('Campanha vencida'),s:tt('Você derrubou o chefe da batalha {0} e ganhou 60 de glória.',S.GOAL)+(r.unl?' '+tt('Dificuldade liberada: {0}.',(TR[r.unl]||{n:r.unl}).n):'')+' '+tt('No infinito, o inimigo cresce bem mais rápido.'),c:[],b:[['inf',tt('Seguir para o infinito')],['fim',tt('Encerrar campanha')]]};
+ if(p=='won')return{t:tt('Campanha vencida'),s:tt('Você derrubou o chefe da batalha {0} e ganhou 60 de glória.',S.GOAL)+(r.unl?' '+tt('Dificuldade liberada: {0}.',(TR[r.unl]||{n:r.unl}).n):'')+' '+tt('No infinito não há última batalha: o inimigo cresce junto com o seu exército e exige um pouco mais a cada luta.'),c:[],b:[['inf',tt('Seguir para o infinito')],['fim',tt('Encerrar campanha')]]};
  return{t:r.fim=='para'?tt('Campanha abandonada na batalha {0}',r.w):r.won?tt('Campanha encerrada'):tt('A campanha caiu na batalha {0}',r.w),s:r.won?tt('Você venceu o chefe final nesta campanha.'):'',c:[],b:[['new',tt('Nova campanha')]]}}
 /* ---------- loja no balcão: escolher mostra, o botão compra ---------- */
 let shopK=0;function shopUI(r,v){if(!v.c[shopK]||r.of[shopK].sold){const k=r.of.findIndex(o=>!o.sold);shopK=k<0?0:k}Salas.shop(r,v,shopK)}
@@ -1071,7 +1074,7 @@ setInterval(()=>{if(!tipOn||SH||hid())return;const t=TIPS.find(t=>t[0]==tipOn);t
 // Nível de perigo: a força do inimigo contra a mediana das batalhas comuns daquele ponto da campanha, na dificuldade normal
 const bName=(n,L)=>n.k=='boss'?tt('Chefe'):tt(n.k=='elite'?'Elite {0}':'Batalha {0}|lv',Lang.low(LV[L]),LV[L]);
 const LV=['','Fraca','Normal','Dura','Mortal','Chefe'],LG=[0,0,0,3,5,0],REF={},ref=w=>{const a=Math.floor((w-1)/S.LEN);if(!REF[a]){const o=REF[a]={};for(let k=0;k<40;k++)S.map(a,0,k).flat().forEach(n=>{if(n.k=='battle')(o[n.w]=o[n.w]||[]).push(S.power(n.en.tr,n.en.m))});for(const q in o)o[q]=o[q].sort((x,y)=>x-y)[o[q].length>>1]}return REF[a][w]||1};
-const lvl=n=>{if(!n.en)return 0;if(n.k=='boss')return 5;const p=S.power(n.en.tr,S.foe(n.en,n.hz))/ref(n.w)*(n.hz&&n.hz!='furia'?1.06:1);return p<.92?1:p<1.1?2:p<1.26?3:4};
+const lvl=n=>{if(!n.en)return 0;if(n.k=='boss')return 5;const p=(n.en.f?n.en.f*S.power(n.en.tr,S.foe(n.en,n.hz))/S.power(n.en.tr,n.en.m):S.power(n.en.tr,S.foe(n.en,n.hz))/ref(n.w))*(n.hz&&n.hz!='furia'?1.06:1);return p<.92?1:p<1.1?2:p<1.26?3:4};
 const bonus=n=>n.k=='battle'?LG[lvl(n)]:0,tok=(c,n)=>WarMap.token(c,n.en?lvl(n):n.k,lvl(n),n.k=='elite');
 // Mapa sobre a mesa: escolher uma parada acende a rota e abre um único cartão; só o botão do cartão avança
 let mapK='',rSel=null,rAt='',mpAt=null;const RTK=['shop','forge','chest','event','elite'];
@@ -1159,7 +1162,7 @@ function enter(a,b){const r=G.run;r.pos=[a,b];(r.trod=r.trod||[]).push(a+','+b);
  if(n.k=='forge')r.pend={o:{k:'forge'},from:'map'};
  if(!['shop','chest','event','forge'].includes(n.k)){onward();return}
  deploy();go(n.k=='forge'?'target':n.k);look()}
-function onward(){const r=G.run;if(!S.paths(r).length){if(r.w==S.GOAL&&!r.won){r.won=true;if(!window.DEMO&&tier()+1<TR.length&&(G.tierMax|0)<=tier()){G.tierMax=tier()+1;r.unl=G.tierMax}G.g+=60;r.got+=60;snd('win');go('won');return}r.act++;r.map=S.map(r.act,tier());r.pos=[-1,0];r.trod=[]}say();deploy();go('map');look()}
+function onward(){const r=G.run;if(!S.paths(r).length){if(r.w==S.GOAL&&!r.won){r.won=true;if(!window.DEMO&&tier()+1<TR.length&&(G.tierMax|0)<=tier()){G.tierMax=tier()+1;r.unl=G.tierMax}G.g+=60;r.got+=60;snd('win');go('won');return}r.act++;r.map=S.map(r.act,tier());r.pos=[-1,0];r.trod=[];S.ajusta(r,G.up)}say();deploy();go('map');look()}
 function choose(i){const r=G.run,p=r.phase;
  if(p=='map'){pickRoute(i,choose.kb);return}
  if(p=='event'){if(r.ev=='revanche')revanche(i);else Salas.choose(i);return}
@@ -1180,7 +1183,7 @@ const Pv={c:new Map(),a:{}},PN=10;
 // vaga: 'm' no mapa, 'r' na rolagem. Devolve {n,w} assim que houver contas bastantes; fim() avisa a tela
 function prever(vaga,k,faz,N,fim){const h=Pv.c.get(k);if(h&&h.n>=N)return h;const A=Pv.a[vaga];if(A&&A.k==k)return A.e;const e=faz(),J=Pv.a[vaga]={k,e},go=()=>{if(Pv.a[vaga]!=J)return;if(SH||busy()||document.hidden){setTimeout(go,300);return}const t=performance.now();try{let f;while((f=10-(performance.now()-t))>0&&e.n<N)e.passo(f)}catch(x){delete Pv.a[vaga];console.warn(x);return}if(e.n<N){setTimeout(go,6);return}delete Pv.a[vaga];if(Pv.c.size>60)Pv.c.clear();Pv.c.set(k,{n:e.n,w:e.w});fim()};setTimeout(go,30);return e}
 const pvO=()=>({up:G.up,simples:SI()}),pvK=(r,n,x)=>JSON.stringify([r.act,r.pos,r.dice,r.rel,r.gold,r.ban,r.lost,r.tempo,G.up,n.w,n.k,n.hz,n.en.tr.map(t=>[t.t,t.n,t.q,t.esc]),n.en.m,x]);
-const prevMapa=(r,n,bet)=>{const e={...n,en:bet?S.forte(n.en):n.en};return prever(bet?'b':'m',pvK(r,e,'m'),()=>Tatica.chance(r,e,{...pvO(),rola:true}),36,()=>{if(G.run===r&&r.phase=='map'&&rSel!==null)routeUI()})};
+const prevMapa=(r,n,bet)=>{const e={...n,en:bet?S.forte(n.en):n.en};return prever(bet?'b':'m',pvK(r,e,'m'),()=>Tatica.chance(r,e,{...pvO(),rola:true,mul:Math.min(1,ME(r.dice.map(d=>({t:d.t,n:d.t*.6+d.l})),n))}),36,()=>{if(G.run===r&&r.phase=='map'&&rSel!==null)routeUI()})};
 const dez=p=>p<.08?tt('Menos de 1 em 10'):p>.92?tt('Mais de 9 em 10'):tt('{0} em 10',Math.max(1,Math.min(9,Math.round(p*10))));
 const PF=[[.9,'Vitória provável',4],[.65,'Favorável',3],[.35,'Incerta',2],[.1,'Perigosa',1],[-1,'Derrota provável',0]];
 // O motivo: o par de tropas que mais pesa para o lado da previsão; sem par, a força em campo
@@ -1189,9 +1192,9 @@ function PvUI(r,m,n,fo){const e=$('stp');if(!SI())return;const w=hid()||!B.idle,
  if(azA&&!w){e.innerHTML=`<b>${tt('Qual tropa rola de novo? Pode sair mais, ou menos.')}</b><span class="azL">${n.en.tr.map((t,i)=>S.azaravel(t)?`<button data-az="${i}">${name(t)}</button>`:'').join('')}</span>`;return}
  const z=azT?`<em>${S.T[azT[0]].p}: ${azT[1]}${AR}${azT[2]}</em>`:'';if(w){e.innerHTML=`<b class="p2">${tt('Os dados decidem')}</b>`;return}
  if(!on){e.innerHTML=`<b>${tt('{0}% da força em campo',Math.round(fo*100))}</b>${z}`;return}
- const MM=Math.min(M(),innerWidth>900?3:2),ve=(v,mul,N)=>prever('r',pvK(r,n,[r.faces,v,mul]),()=>Tatica.chance({...r,dice:r.dice.map(d=>({...d})),faces:[...r.faces]},n,{...pvO(),mul}),N,()=>{if(G.run===r&&r.phase=='roll'&&!hid()&&B.idle)PvUI(r,m,n,fo)});
+ const MR=ME(m,n),MM=Math.min(MR,innerWidth>900?3:2),ve=(v,mul,N)=>prever('r',pvK(r,n,[r.faces,v,mul]),()=>Tatica.chance({...r,dice:r.dice.map(d=>({...d})),faces:[...r.faces]},n,{...pvO(),mul}),N,()=>{if(G.run===r&&r.phase=='roll'&&!hid()&&B.idle)PvUI(r,m,n,fo)});
  // primeiro com menos bonecos; só quando a luta fica em dúvida ela é refeita no tamanho de verdade
- let p=ve('r',MM,PN),NN=PN;if(p.n>=PN&&MM<M()&&p.w/p.n>.05&&p.w/p.n<.97){NN=8;p=ve('s',M(),NN)}
+ let p=ve('r',MM,PN),NN=PN;if(p.n>=PN&&MM<MR&&p.w/p.n>.05&&p.w/p.n<.97){NN=8;p=ve('s',MR,NN)}
  if(p.n<NN){e.innerHTML=`<b class="p2 lendo">${tt('Lendo o campo...')}</b>${z}`;return}
  const v=p.w/p.n,f=PF.find(x=>v>=x[0]);e.innerHTML=`<b class="p${f[2]}">${tt(f[1])}</b><span>${motivo(r,m,n,fo,v>=.5)}</span>${z}`;$('fb').style.width=Math.max(3,Math.min(97,v*100))+'%';$('fM').textContent=tt('{0}% da força em campo',Math.round(fo*100));if(v<.35&&r.rr>0)$('bR').classList.add('acende')}
 /* ---------- revanche: ajuda depois de perder um estandarte, só para a próxima luta ---------- */
@@ -1274,6 +1277,7 @@ function fix(g){if(!['s','t'].includes(g.modo))delete g.modo;if(!DT)g.modo='s';T
  const r=g.run;try{r.rel=r.rel||{};for(const k in r.rel)if(!S.RELICS[k])delete r.rel[k];r.dice=(r.dice||[]).filter(d=>d&&S.T[d.t]);for(const d of r.dice){d.q=+d.q||0;d.l=+d.l||0;if(d.r&&!S.RUNES[d.r.id])d.r=null}
   r.keep=(Array.isArray(r.keep)?r.keep:[]).filter(o=>o&&(o.k!='relic'||S.RELICS[o.id])&&(o.k!='rune'||S.RUNES[o.id]));r.ban_it=Array.isArray(r.ban_it)?r.ban_it:[];r.nd=Array.isArray(r.nd)?r.nd:[];r.map.flat().forEach(n=>{if(n.hz&&!S.HZ[n.hz])n.hz=null});r.gold=+r.gold||0;r.got=+r.got||0;r.lost=+r.lost||0;if(r.v===undefined)r.v=Math.max(0,r.w-(r.phase=='reward'||r.phase=='won'?0:1));
   r.of=(r.of||[]).filter(o=>o&&(o.k!='relic'||S.RELICS[o.id])&&(o.k!='rune'||S.RUNES[o.id])&&(o.i===undefined||r.dice[o.i]));
+  if(r.act>1&&!r.aj)S.ajusta(r,g.up,r.phase=='roll'||r.phase=='event'&&r.ev=='revanche');
   const c=r.map[r.pos[0]],n=c&&c[r.pos[1]],ok={pick:r.of.length,map:1,shop:1,chest:1,reward:1,note:1,event:S.EV[r.ev]||r.ev=='revanche'&&r.rv&&n&&n.en,target:r.pend&&r.pend.o,roll:n&&n.en,won:1,end:1}[r.phase];
   if(!r.dice.length&&r.phase!='pick'&&r.phase!='end'||r.phase=='pick'&&!ok)g.run=S.newRun(g.up);else if(!ok)r.phase=S.paths(r).length?'map':'note',r.note=r.note||tt('Você seguiu viagem.');
   else if(r.phase=='roll'){if(!r.faces||r.faces.length!=r.dice.length||r.faces.some(f=>!(f>0)))r.faces=r.dice.map(S.roll);if(!r.lock||r.lock.length!=r.dice.length)r.lock=r.dice.map(()=>false);r.rr=+r.rr||0;r.step=Math.max(0,Math.min(g.modo=='s'?0:2,r.step|0));if(g.modo=='s'){r.plan=null}if(r.hid)r.step=0}

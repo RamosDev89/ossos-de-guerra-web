@@ -538,6 +538,23 @@
     L.forEach((col, c) => { const nx = L[c + 1]; if (nx) col.forEach((n, i) => { n.to = nx.length == 1 ? [0] : [i]; if (nx.length > 1) for (const j of [i - 1, i + 1]) if (j >= 0 && j < 3 && R() < .42) n.to.push(j); n.to.sort(); }); });
     return L;
   }
+  // ---- Infinito: não há muro. A força do inimigo segue 3/4 a do seu exército e 1/4 uma curva fixa (quem evolui melhor que a média ganha folga,
+  // quem está abaixo dela nunca pega mais que 12% de desvantagem) e a exigência sobe devagar a cada luta. Os números vêm de campanhas simuladas de 150 batalhas
+  const INF = { r: .8, sobe: .0022, fixo: .25, elite: 1.13, boss: 1.12, tier: .015, gente: .75,
+    ref: [[12, 1500], [24, 3700], [48, 15000], [96, 170000], [144, 780000]] };
+  function refInf(w) { const L = INF.ref; let i = 0; while (i < L.length - 2 && w > L[i + 1][0]) i++; const [a, x] = L[i], [b, y] = L[i + 1]; return x * (w / a) ** Math.min(3.75, Math.log(y / x) / Math.log(b / a)); }
+  // Força média do exército com os dados que ele tem, sem contar rolagens novas
+  function forcaMedia(r, up) { const c = ctx({ ...r, phase: 'x' }), m = mods(up || {}, c); let s = 0; for (let k = 0; k < 24; k++) s += power(resolve(r.dice, r.dice.map((d, i) => 1 + (i * 7 + k * 5 + (k * i >> 1)) % d.t), c), m); return s / 24; }
+  // Refaz a força das batalhas do infinito que ainda não foram lutadas. aqui: inclui a batalha de agora
+  function ajusta(r, up, aqui) {
+    if (!r.dice.length || !r.map.some(c => c.some(n => n.w > GOAL))) return; const c = ctx({ ...r, phase: 'x' }), P = forcaMedia(r, up), Np = Array.from({ length: 6 }, (_, k) => resolve(r.dice, r.dice.map((d, i) => 1 + (i * 7 + k * 5) % d.t), c).reduce((a, t) => a + t.n + (t.esc | 0), 0)).reduce((a, b) => a + b) / 6, w0 = Math.max(GOAL, r.w);
+    r.map.forEach((col, x) => col.forEach((n, y) => { if (!n.en || n.w <= GOAL || x < r.pos[0] || x == r.pos[0] && !(aqui && y == r.pos[1])) return; desfaz(n);
+      const en = n.en, k0 = { hp: 1.03, dmg: 1 }, cr = refInf(n.w), f = n.k == 'boss' ? INF.boss : n.k == 'elite' ? INF.elite : en.f || .86 + R() * .3, Ne = en.tr.reduce((a, t) => a + t.n + (t.esc | 0), 0), g = Np * INF.gente / Ne;
+      if (g > 1) for (const t of en.tr) if (!t.boss) { if (t.hero) t.esc = Math.max(1, Math.round(t.esc * g)); else t.n = Math.round(t.n * g); t.x = Math.round((t.x | 0) * g); }
+      const Pw = P * (cr / refInf(w0)) ** .9, alvo = Pw * Math.max(.6, Math.min(1.12, (cr / Pw) ** INF.fixo)) * (INF.r + INF.sobe * (n.w - GOAL)) * (1 + INF.tier * (r.tier | 0)) * f, k = alvo / power(en.tr, k0);
+      en.f = f; en.m = { hp: k0.hp * k, dmg: k0.dmg * k }; }));
+    r.aj = 1;
+  }
   const paths = r => { const c = r.pos[0] + 1; return r.map[c] ? (r.pos[0] < 0 ? [0, 1, 2] : r.map[r.pos[0]][r.pos[1]].to).map(i => [c, i]) : []; };
   // Relíquias, bônus de situação e perigos viram um só contexto para as contas
   const ctx = (r, hz) => ({ ...r.rel, _n: r.dice.length, _lost: r.lost || 0, _ban: r.ban, _inf: r.inf || 0, _gold: r.gold || 0, _rr: r.tempo || 0, _hz: hz || null, _gen: r.gen || null, _nr: Object.keys(r.rel).length, _rl: r.phase == 'roll' && r.faces ? r.rr : undefined });
@@ -550,7 +567,7 @@
   const mods = (up, c) => { let k = 1, h = 1; if (c.solitario && c._n <= 3) k *= 1.2; k *= 1 + .02 * (c._inf || 0); if (c.soldo) k *= 1 + .02 * Math.min(10, Math.floor((c._gold || 0) / 5)); if (on(c._hz, 'fome')) h = .85; const us = used(up, c); if (on(c._hz, 'cobrador')) k *= Math.max(.4, 1 - .08 * us); if (c.ampulheta && !us) k *= 1.25; if (c.pobreza && (c._gold || 0) < 15) k *= 1.2; if (c.arauto && c._n > 5) k *= 1.12; if (c.negro && c._ban === 1) k *= 1.3; if (c.relicario) k *= 1 + .03 * (c._nr || 0); const fb = c.febre ? 1 + .05 * us : 1; return { hp: (1 + bonus(up.vida)) * k * h, dmg: (1 + bonus(up.dano)) * k * fb * (c.vinganca ? 1 + .15 * (c._lost || 0) : 1), rel: c, up }; };
   const foe = (en, hz) => hz ? { ...en.m, dmg: en.m.dmg * (on(hz, 'furia') ? 1.15 : 1), esc: on(hz, 'escolta') } : en.m;
   const rerolls = (up, c) => Math.max(0, 2 + (c._rr || 0) + (up.mao || 0) + (c.chumbo ? 1 : 0) + (c.febre ? 1 : 0) + (c._gen == 'ilda' ? 1 : 0) + (c.vazio && c._n < 5 ? 1 : 0) - (on(c._hz, 'nevoa') ? 1 : 0));
-  const glory = (w, win, up, rel, tier) => Math.round((win ? 4 + 2 * w + (w % LEN ? 0 : 14) : 2 + w) * (1 + .2 * (up.ouro || 0)) * (rel.tributo ? 1.5 : 1) * (1 + .25 * (tier | 0)));
+  const glory = (w, win, up, rel, tier) => Math.round((win ? 4 + 2 * Math.min(w, GOAL) + .5 * Math.max(0, w - GOAL) + (w % LEN ? 0 : 14) : 2 + Math.min(w, GOAL) + .25 * Math.max(0, w - GOAL)) * (1 + .2 * (up.ouro || 0)) * (rel.tributo ? 1.5 : 1) * (1 + .25 * (tier | 0)));
   // Vitória: devolve o ouro ganho e aplica o crescimento permanente das relíquias. Chamar uma vez por vitória.
   function loot(r, node, faces) {
     let g = 5 + Math.floor(node.w / 2) + (node.k == 'boss' ? 10 : node.k == 'elite' ? 7 : 0) - ((r.tier | 0) > 6 ? 2 : 0);
@@ -641,7 +658,7 @@
     const o = [], n = r.dice.length, i = ri(n), j = ri(n), a = relic(r, up), b = relic(r, up, 0, [a]);
     if (n < 8) for (const t of shuf(TYPES.filter(t => !banned(r, { k: 'die', t }))).slice(0, 2)) o.push({ k: 'die', t, p: 4 + 7 * n - 2 * (up.recruta || 0) });
     for (const id of [a, b]) if (id) o.push({ k: 'relic', id, p: [14, 20, 30][RELICS[id].r] });
-    o.push({ ...rune(r), p: 11 }, { k: 'lvl', i, p: 8 }, { k: 'forge', i: j, p: 10 + 4 * r.dice[j].q }, { k: 'ban', p: 16 });
+    o.push({ ...rune(r), p: 11 }, { k: 'lvl', i, p: 8 }, { k: 'forge', i: j, p: 10 + 4 * r.dice[j].q }, { k: 'ban', p: 16 + Math.round(.6 * Math.max(0, r.w - GOAL)) });
     // Itens travados voltam no lugar de um item parecido, com o preço de quando foram travados
     const K = (r.keep || []).filter(x => !(x.k == 'die' && n > 7) && !(x.k == 'relic' && r.rel[x.id]) && !(x.i !== undefined && x.i >= n)); r.keep = K;
     const s = pick(o); s.sale = true; s.p = Math.ceil(s.p / 2);
@@ -701,5 +718,5 @@
   const qn = q => QN[q] || QN[5] + ' +' + (q - 5);
   if (LG) LG.bind(T, BOSS, GENS, RELICS, RUNES, UP, HZ, EV, FORMS, TIERS, QN);
   Object.defineProperty(HZ, 'escolta', { enumerable: false }); // só campanhas antigas ainda têm; fora das listas e das conquistas
-  root.Sim = { DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take, LVL, FUSE, BET, MERC, forte, aposta, desfaz, azaravel, azara, revanche, mercenario, dispensa, ordem };
+  root.Sim = { DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take, LVL, FUSE, BET, MERC, INF, ajusta, forcaMedia, forte, aposta, desfaz, azaravel, azara, revanche, mercenario, dispensa, ordem };
 })(typeof module == 'object' ? module.exports : window);

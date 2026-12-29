@@ -552,7 +552,7 @@ add([
 ["Campanha vencida", "Campaign won", "Campaña ganada", "Feldzug gewonnen", "Поход выигран", "遠征に勝利"],
 ["Você derrubou o chefe da batalha {0} e ganhou 60 de glória.", "You defeated the boss of battle {0} and earned 60 glory.", "Derrotaste al jefe de la batalla {0} y ganaste 60 de gloria.", "Du hast den Boss der Schlacht {0} besiegt und 60 Ruhm erhalten.", "Вы победили вожака в битве {0} и получили 60 славы.", "第{0}戦のボスを倒し、栄光60を得た。"],
 ["Dificuldade liberada: {0}.", "Difficulty unlocked: {0}.", "Dificultad desbloqueada: {0}.", "Schwierigkeit freigeschaltet: {0}.", "Открыта сложность: {0}.", "難易度「{0}」が解放された。"],
-["No infinito, o inimigo cresce bem mais rápido.", "In endless mode, the enemy grows much faster.", "En el infinito, el enemigo crece mucho más rápido.", "Im Endlosmodus wächst der Feind viel schneller.", "В бесконечном режиме враг растёт гораздо быстрее.", "無限モードでは敵がずっと速く強くなる。"],
+["No infinito não há última batalha: o inimigo cresce junto com o seu exército e exige um pouco mais a cada luta.", "Endless mode has no last battle: the enemy grows along with your army and asks a little more of you each fight.", "En el infinito no hay última batalla: el enemigo crece junto con tu ejército y exige un poco más en cada combate.", "Im Endlosmodus gibt es keine letzte Schlacht: Der Feind wächst mit deinem Heer und verlangt in jedem Kampf etwas mehr.", "В бесконечном режиме нет последней битвы: враг растёт вместе с вашей армией и с каждым боем требует чуть больше.", "無限モードに最後の戦いはない。敵はあなたの軍と共に成長し、戦うたびに少しずつ手強くなる。"],
 ["Seguir para o infinito", "Continue to endless", "Seguir al infinito", "Weiter in den Endlosmodus", "Идти в бесконечность", "無限モードへ進む"],
 ["Encerrar campanha", "End campaign", "Terminar campaña", "Feldzug beenden", "Завершить поход", "遠征を終える"],
 ["Campanha abandonada na batalha {0}", "Campaign abandoned at battle {0}", "Campaña abandonada en la batalla {0}", "Feldzug bei Schlacht {0} aufgegeben", "Поход прерван на битве {0}", "第{0}戦で遠征を断念"],
@@ -1075,5 +1075,13 @@ add([ // rodada 2: textos do agente 1
 ["Apostar {0} de ouro", "Wager {0} gold", "Apostar {0} de oro", "{0} Gold wetten", "Поставить {0} золота", "金{0}を賭ける"],
 ["Apostado: {0} de ouro", "Wagered: {0} gold", "Apostado: {0} de oro", "Gewettet: {0} Gold", "Поставлено: {0} золота", "賭けた金:{0}"],
 ["Inimigo 20% mais forte. Vencendo, você leva 2 das 3 recompensas.", "Enemy 20% stronger. Win and you take 2 of the 3 rewards.", "Enemigo un 20% más fuerte. Si ganas, te llevas 2 de las 3 recompensas.", "Feind 20% stärker. Bei Sieg nimmst du 2 der 3 Belohnungen.", "Враг на 20% сильнее. При победе вы берёте 2 награды из 3.", "敵が20%強くなる。勝てば報酬3つのうち2つを得る。"],
+["Versão {0}", "Version {0}", "Versión {0}", "Version {0}", "Версия {0}", "バージョン{0}"],
+["Versão {0} disponível", "Version {0} available", "Versión {0} disponible", "Version {0} verfügbar", "Доступна версия {0}", "バージョン{0}が公開されました"],
+["Baixe no mesmo lugar onde você recebeu o jogo. Seu progresso continua.", "Download it from the same place you got the game. Your progress is kept.", "Descárgala en el mismo lugar donde recibiste el juego. Tu progreso se conserva.", "Lade sie dort herunter, wo du das Spiel bekommen hast. Dein Fortschritt bleibt erhalten.", "Скачайте её там же, где получили игру. Прогресс сохранится.", "ゲームを入手した場所からダウンロードしてください。進行状況は引き継がれます。"],
+["Baixar", "Download", "Descargar", "Herunterladen", "Скачать", "ダウンロード"],
+["Procurar atualização", "Check for updates", "Buscar actualizaciones", "Nach Updates suchen", "Проверить обновления", "アップデートを確認"],
+["Procurando...", "Checking...", "Buscando...", "Suche läuft...", "Проверка...", "確認中..."],
+["Você já tem a mais nova", "You have the latest version", "Ya tienes la más reciente", "Du hast die neueste Version", "У вас последняя версия", "最新バージョンです"],
+["Não deu para acessar o servidor. Confira a internet", "Could not reach the server. Check your internet connection", "No se pudo acceder al servidor. Revisa tu conexión a internet", "Server nicht erreichbar. Prüfe deine Internetverbindung", "Сервер недоступен. Проверьте подключение к интернету", "サーバーに接続できませんでした。インターネット接続を確認してください"],
 ]);
 })(typeof module=='object'?module.exports:window);
