@@ -4,12 +4,12 @@
   const LG = root.Lang, tt = LG ? LG.t : (s, ...a) => s.split('|')[0].replace(/\{(\d)\}/g, (_, i) => a[i]), lc = LG ? LG.lc : s => s[0].toLowerCase() + s.slice(1);
   // Tipo do dado = tipo da tropa. Face = quantidade. g = multiplicador de dano contra os tipos em good.
   const T = {
-    4:  { n: 'Cavaleiro',  p: 'Cavaleiros',  hp: 70, dmg: 10, cd: 1.1, r: 13, sp: 34, sweep: 2, good: [8, 20], g: 1.35, tip: 'Golpeia 2 alvos' },
+    4:  { n: 'Cavaleiro',  p: 'Cavaleiros',  hp: 77, dmg: 10, cd: 1.1, r: 13, sp: 34, sweep: 2, good: [8, 20], g: 1.35, tip: 'Golpeia 2 alvos' },
     6:  { n: 'Espadachim', p: 'Espadachins', hp: 57, dmg: 9.2, cd: .9,  r: 10, sp: 22, good: [10, 12], g: 2.1, tip: 'Linha de frente resistente' },
-    8:  { n: 'Arqueiro',   p: 'Arqueiros',   hp: 26, dmg: 8.3,  cd: 1.3, r: 105, sp: 16, good: [6], g: 1.5, tip: 'Ataca de longe' },
-    10: { n: 'Lanceiro',   p: 'Lanceiros',   hp: 34, dmg: 8.2,  cd: 1,   r: 17, sp: 21, good: [4], g: 2.3, tip: 'Alcance de lança' },
-    12: { n: 'Lobo',       p: 'Lobos',       hp: 26, dmg: 5.3,  cd: .6,  r: 9,  sp: 46, good: [8, 20], g: 1.45, tip: 'Dá a volta e caça arqueiros' },
-    20: { n: 'Camponês',   p: 'Camponeses',  hp: 24, dmg: 5,  cd: .9,  r: 9,  sp: 23, good: [10], g: 1.65, tip: 'Vence pelo número' },
+    8:  { n: 'Arqueiro',   p: 'Arqueiros',   hp: 26, dmg: 8.1,  cd: 1.3, r: 105, sp: 16, good: [6], g: 1.5, tip: 'Ataca de longe' },
+    10: { n: 'Lanceiro',   p: 'Lanceiros',   hp: 34, dmg: 7.7,  cd: 1,   r: 17, sp: 21, good: [4], g: 2.3, tip: 'Alcance de lança' },
+    12: { n: 'Lobo',       p: 'Lobos',       hp: 28, dmg: 5.3,  cd: .6,  r: 9,  sp: 46, good: [8, 20], g: 1.45, tip: 'Dá a volta e caça arqueiros' },
+    20: { n: 'Camponês',   p: 'Camponeses',  hp: 24, dmg: 5.4,  cd: .9,  r: 9,  sp: 23, good: [10], g: 1.65, tip: 'Vence pelo número' },
     // Só do inimigo (foe). bad: quem tem vantagem contra ele; sz: soldados que valem um dado; arc: ataca de longe; spr: linha em img/inimigos.webp
     21: { n: 'Carniçal', p: 'Carniçais', hp: 38, dmg: 7, cd: .8, r: 9, sp: 32, good: [20], g: 1.4, bad: [4, 8], sz: 11, foe: 1, spr: 0, tip: 'Cada soldado que ele mata cura metade da vida dele. Derrube de longe ou com um choque só' },
     22: { n: 'Paveseiro', p: 'Paveseiros', hp: 60, dmg: 8, cd: 1.1, r: 11, sp: 15, good: [8], g: 1.3, bad: [20], sz: 7, foe: 1, spr: 1, tip: 'Sofre 40% menos dano, e 70% menos de flechas. Fraco contra camponeses' },
@@ -208,7 +208,7 @@
     dispersa: { n: 'Dispersa', d: 'Soldados afastados: flechas causam 50% menos dano e a tropa anda 12% mais rápido, mas sofre 36% mais dano corpo a corpo' }
   };
   // Regras da manobra. Ficam aqui para os textos e o equilíbrio usarem os mesmos números
-  const RG = { flanco: 1.6, costas: 2.3, cerco: .45, aura: .1, escudo: .05, firma: .18, raio: 32, cansa: .15, espera: 1, carga: { 4: 1.6, 12: .9 }, cargaO: .5, corrida: 45, arqPerto: .5, solta: 16, volta: 1.35, esquiva: .5 }; // volta: velocidade do lobo ao dar a volta; esquiva: flechas causam menos dano nele durante a corrida
+  const RG = { flanco: 1.6, costas: 2.3, cerco: .45, aura: .1, escudo: .05, firma: .18, raio: 32, cansa: .15, espera: 1, carga: { 4: 1.6, 12: .9 }, cargaO: .5, corrida: 45, arqPerto: .35, solta: 16, volta: 1.5, esquiva: .5, perto: 30, passa: 10, desvia: 11 }; // volta: velocidade do lobo ao dar a volta; esquiva: flechas causam menos dano nele durante a corrida
 
   // Espaço de cada soldado: [lado a lado, da frente para trás]. Lobo e cavalo têm corpo comprido
   const GAP = { 4: [14, 17], 12: [13, 15.5] }, gaps = (form, t) => { const k = (FX[form] || {}).gap || 1, g = GAP[t] || [13, 13]; return [g[0] * k, g[1] * k]; };
@@ -340,13 +340,13 @@
   const cacador = g => g.t == 12 && !g.boss && MODO.s();
   function volta(B, g, E) {
     const F = B.field, S = B.S, dir = g.side ? -1 : 1, H = g.cc = g.cc || { e: null, p: 0, k: 0 }, m = 9 + 2.2 * Math.sqrt(g.n);
-    if (H.e != E) { const perto = hyp(E.x - g.x, E.y - g.y) < 45 * S || (E.x - g.x) * dir < 0; H.e = E; H.p = perto ? 2 : 0;
+    if (H.e != E) { const perto = hyp(E.x - g.x, E.y - g.y) < RG.perto * S || (E.x - g.x) * dir < 0; H.e = E; H.p = perto ? 2 : 0;
       if (!H.k) { let a = 0, b = 0; for (const j in B.g[1 - g.side]) { const e = B.g[1 - g.side][j]; if (e.n) e.y < F.h / 2 ? a += e.n : b += e.n; } a += Math.max(0, g.y - F.h / 2) * .25; b += Math.max(0, F.h / 2 - g.y) * .25; for (const j in B.g[g.side]) { const h = B.g[g.side][j]; if (h != g && h.cc && h.cc.k) h.cc.k < 0 ? a += 30 : b += 30; } H.k = a < b || a == b && g.y < F.h / 2 ? -1 : 1; } }
     const y = H.k < 0 ? m : F.h - m;
     if (H.p == 0 && (Math.abs(g.y - y) < 9 || (E.x - g.x) * dir < 30 * S)) H.p = 1;
-    if (H.p == 1 && (g.x - E.x) * dir > -6 * S) H.p = 2;
+    if (H.p == 1 && (g.x - E.x) * dir > RG.passa * S) H.p = 2;
     if (B.t > 40) H.p = 2;
-    return H.p == 2 ? [E.x, E.y] : H.p ? [Math.max(8, Math.min(F.w - 8, E.x + dir * 24 * S)), y] : [g.x + dir * Math.max(26 * S, Math.abs(y - g.y) * .7), y];
+    return H.p == 2 ? [E.x, E.y] : H.p ? [Math.max(8, Math.min(F.w - 8, E.x + dir * (RG.passa + 22) * S)), y] : [g.x + dir * Math.max(26 * S, Math.abs(y - g.y) * .7), y];
   }
   const turn = (a, b, m) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return a + Math.max(-m, Math.min(m, d)); };
   // Uma tropa: fadiga, para onde anda e para onde está virada
@@ -441,7 +441,7 @@
         const fight = g.st == 'luta', arc = !!T[u.t].arc;
         if (!u.tg || u.tg.hp <= 0 || u.rt <= 0 || (u.tg.imm && B.esc)) {
           u.rt = .3 + R() * .2; let t = null; const cc = g.cc, solto = MODO.s() && !u.boss;
-          if (cc && g.fo && g.fo.n) { if (cc.p) { let bd = (cc.p > 1 ? 70 : 24) * S; for (const v of g.fo.u) if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (d < (cc.p > 1 ? 70 : 24) * S) { const c = preco(u, v, d); if (c < bd) bd = c, t = v; } } } }
+          if (cc && g.fo && g.fo.n) { if (cc.p) { let bd = (cc.p > 1 ? 70 : RG.desvia) * S; for (const v of g.fo.u) if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (d < (cc.p > 1 ? 70 : RG.desvia) * S) { const c = preco(u, v, d); if (c < bd) bd = c, t = v; } } } }
           else if (solto && !arc && g.st != 'segura') { t = mira(B, u, 30); if (!t && g.fo && g.fo.n && hyp(g.fo.x - g.x, g.fo.y - g.y) < 105 * S) t = mira(B, u, 85 * S); }
           else t = seek(B, u, arc ? 16 : fight ? 44 : g.ord == 'segura' ? 26 : 32);
           if (!t && arc && g.fo && !(g.fo.boss && B.esc)) { let bd = 1e9; const E = g.fo.u; for (let k = 0; k < 7; k++) { const v = E[ri(E.length)]; if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (d < bd) bd = d, t = v; } } }
@@ -463,7 +463,7 @@
         } 
         if (!sp && !(v && hyp(v.x - u.x, v.y - u.y) <= (arc ? u.r * S : u.r * 1.2) + (v.big ? 6 : 0))) {
           if (fight && (g.ord != 'segura' || g.eng > .3) && !arc && g.fo) { const dx = g.fo.x - u.x, dy = g.fo.y - u.y, d = hyp(dx, dy) || 1; mx = dx / d; my = dy / d; sp = u.sp * Math.sqrt(S) * .8; }
-          else if (!(arc && v && g.st != 'marcha')) { const A = MODO.s() && g.st == 'marcha' && !u.big ? (g.corre ? 11 : 3.5) * Math.min(1, B.t / 2) : 0, dx = g.ax + u.ox * g.c - u.oy * g.s - u.x + A * Math.sin(B.t * u.vi * 1.7 + u.oy * 1.3 + u.jx * 4), dy = g.ay + u.ox * g.s + u.oy * g.c - u.y + A * Math.cos(B.t * u.vi * 1.4 + u.ox * 1.7 + u.jy * 4), d = hyp(dx, dy); if (d > 1.5) { mx = dx / d; my = dy / d; sp = (u.vi || 1) * Math.min(g.sp * S * 1.45 * (g.corre ? RG.volta : 1), d * 4 + 4); } }
+          else if (!(arc && v && g.st != 'marcha')) { const A = MODO.s() && g.st == 'marcha' && !u.big ? (g.corre ? 11 : 3.5) * Math.min(1, B.t / 2) : 0, oy = u.oy * (g.corre ? .55 : 1), dx = g.ax + u.ox * g.c - oy * g.s - u.x + A * Math.sin(B.t * u.vi * 1.7 + u.oy * 1.3 + u.jx * 4), dy = g.ay + u.ox * g.s + oy * g.c - u.y + A * Math.cos(B.t * u.vi * 1.4 + u.ox * 1.7 + u.jy * 4), d = hyp(dx, dy); if (d > 1.5) { mx = dx / d; my = dy / d; sp = (u.vi || 1) * Math.min(g.sp * S * 1.45 * (g.corre ? RG.volta : 1), d * 4 + 4); } }
         }
       }
       if (sp) { u.x += mx * sp * dt; u.y += my * sp * dt; u.walk += dt * sp * .3 / S; }
@@ -644,8 +644,6 @@
   const forte = en => ({ ...en, m: { ...en.m, hp: en.m.hp * BET.k, dmg: en.m.dmg * BET.k } });
   function aposta(r, node) { if (r.gold < BET.g || node.bet) return false; r.gold -= BET.g; node.bet = node.en.m; node.en = forte(node.en); return true; }
   const desfaz = node => { if (node.bet) { node.en = { ...node.en, m: node.bet }; delete node.bet; } };
-  // Azarar: rola de novo uma tropa inimiga, menos o chefe. Pode sair qualquer face
-  const azaravel = t => !t.boss && !t.bo, azara = (en, i) => { const t = en.tr[i]; if (!t || !azaravel(t)) return null; const n = 1 + ri(T[t.t].sz || t.t) + (t.x | 0), k = t.hero ? 'esc' : 'n', a = t[k]; en.tr[i] = { ...t, [k]: Math.max(1, t.hero ? n - 1 : n) }; return [a, en.tr[i][k]]; };
   // Revanche: dois mercenários à escolha, por uma luta só. O primeiro é o tipo que melhor enfrenta este inimigo
   const MERC = 12;
   function revanche(r, node) { const L = node.en.tr, W = t => L.reduce((a, e) => { const n = (e.hero ? e.esc | 0 : 0) + e.n; return a + n * ((beats(t, e.t) ? 1 : 0) - (beats(e.t, t) ? 1 : 0)); }, 0), S0 = shuf(TYPES).sort((a, b) => W(b) - W(a)); return [S0[0], pick(S0.slice(1, 4))]; }
@@ -718,5 +716,5 @@
   const qn = q => QN[q] || QN[5] + ' +' + (q - 5);
   if (LG) LG.bind(T, BOSS, GENS, RELICS, RUNES, UP, HZ, EV, FORMS, TIERS, QN);
   Object.defineProperty(HZ, 'escolta', { enumerable: false }); // só campanhas antigas ainda têm; fora das listas e das conquistas
-  root.Sim = { DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take, LVL, FUSE, BET, MERC, INF, ajusta, forcaMedia, forte, aposta, desfaz, azaravel, azara, revanche, mercenario, dispensa, ordem };
+  root.Sim = { DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take, LVL, FUSE, BET, MERC, INF, ajusta, forcaMedia, forte, aposta, desfaz, revanche, mercenario, dispensa, ordem };
 })(typeof module == 'object' ? module.exports : window);

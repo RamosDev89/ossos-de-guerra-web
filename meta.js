@@ -150,7 +150,7 @@ function wire(a,f){A=a;const w={...f};a.SCR.push('dia','cron');
  for(const k of['onward','choose','engraveOn','march'])w[k]=act(k,f[k]);
  w.enter=act('enter',(...x)=>{run().tn=0;return f.enter(...x)});
  const sold=(k)=>{const g=w[k];w[k]=(...x)=>{const r=run(),n=r=>(r.of||[]).filter(o=>o&&o.sold).length,b=n(r),shop=r.phase=='shop'||r.pend&&r.pend.from=='shop';g(...x);if(shop&&n(r)>b){r.buy=(r.buy|0)+1;a.save()}}};sold('choose');sold('engraveOn');
- w.azarar=act('azarar',f.azarar);w.revanche=act('revanche',f.revanche);const rr=act('reroll',f.reroll);w.reroll=()=>{const r=run(),n=r.rr,b=r.faces&&same(r,r.faces);rr();if(r.rr<n&&!r.rr&&b<3&&same(r,r.faces)>2)grant('FEAT_LAST_REROLL',1700)};
+ w.revanche=act('revanche',f.revanche);const rr=act('reroll',f.reroll);w.reroll=()=>{const r=run(),n=r.rr,b=r.faces&&same(r,r.faces);rr();if(r.rr<n&&!r.rr&&b<3&&same(r,r.faces)>2)grant('FEAT_LAST_REROLL',1700)};
  const ov=act('over',f.over);w.over=()=>{const B=a.B,r=run(),n=a.node(),live=B&&!B.idle&&!B.done&&B.win!==null&&r.phase=='roll',c=live&&snap();if(live){const e=a.G.fo.e;for(const t of c.types){const x=e[t]=e[t]||{w:0,l:0};x[B.win?'w':'l']++}
    if(B.win){if(r.day)r.sc=(r.sc|0)+(PT[n.k]||100)+10*(r.rr|0)}else r.ls=(r.ls|0)+1;if(r.day)a.G.dia[r.day]={...a.G.dia[r.day],s:r.sc|0,w:n.w}}
   ov();if(live){r.tn=(r.tn|0)+1;if(B.win){won(c);counts()}a.save()}};
