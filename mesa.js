@@ -10,7 +10,8 @@ const proj=(u,v)=>{const d=sub([(u-.5)*4.9,.03,v*3.1-1.45],E),z=dot(d,F);return[
 function matrix(){const[a,b,c,d]=[[0,0],[1,0],[1,1],[0,1]].map(p=>proj(...p)),dx1=b[0]-c[0],dx2=d[0]-c[0],dx3=a[0]-b[0]+c[0]-d[0],dy1=b[1]-c[1],dy2=d[1]-c[1],dy3=a[1]-b[1]+c[1]-d[1],q=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/q,h=(dx1*dy3-dx3*dy1)/q;
  return`matrix3d(${[(b[0]-a[0]+g*b[0])/MW,(b[1]-a[1]+g*b[1])/MW,0,g/MW,(d[0]-a[0]+h*d[0])/MH,(d[1]-a[1]+h*d[1])/MH,0,h/MH,0,0,1,0,a[0],a[1],0,1]})`}
 // trilha: leve ondulação na folha, já em perspectiva
-const way=(p,q)=>{const L=Math.hypot(q[0]-p[0],(q[1]-p[1])*.63),s=Math.sin(p[0]*97+p[1]*53+q[1]*31)>0?1:-1,am=Math.min(.012,L*.09)*s,nx=-(q[1]-p[1])*.63/L,ny=(q[0]-p[0])/L;let o='';for(let i=0;i<=24;i++){const t=i/24,f=Math.sin(t*Math.PI)*am+Math.sin(t*9.42)*am*.2,m=proj(p[0]+(q[0]-p[0])*t+nx*f,p[1]+(q[1]-p[1])*t+ny*f*1.58);o+=(i?'L':'M')+m[0].toFixed(1)+' '+m[1].toFixed(1)}return o};
+const curve=(p,q)=>{const L=Math.hypot(q[0]-p[0],(q[1]-p[1])*.63),s=Math.sin(p[0]*97+p[1]*53+q[1]*31)>0?1:-1,am=Math.min(.012,L*.09)*s,nx=-(q[1]-p[1])*.63/L,ny=(q[0]-p[0])/L,o=[];for(let i=0;i<=24;i++){const t=i/24,f=Math.sin(t*Math.PI)*am+Math.sin(t*9.42)*am*.2;o.push([p[0]+(q[0]-p[0])*t+nx*f,p[1]+(q[1]-p[1])*t+ny*f*1.58])}return o},
+way=(p,q)=>curve(p,q).map((c,i)=>{const m=proj(...c);return(i?'L':'M')+m[0].toFixed(1)+' '+m[1].toFixed(1)}).join('');
 for(const n of['mesa','mesa-folha','peca'])new Image().src='img/'+n+'.webp';
-window.Mesa={W,H,MW,MH,proj,matrix,way,sheet:{x:133,y:255,w:1334,h:625}};
+window.Mesa={W,H,MW,MH,proj,matrix,curve,way,sheet:{x:133,y:255,w:1334,h:625}};
 })();

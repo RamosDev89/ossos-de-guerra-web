@@ -1,6 +1,7 @@
 // Medalhas cunhadas: cada ficha é desenhada em três camadas (altura, cor, metal) e iluminada pixel a pixel.
 (function(){
-const S=176,C=S/2,mk=()=>{const c=document.createElement('canvas');c.width=c.height=S;return c},CA=new Map();
+// as formas são escritas num quadro de 176; Z diz quantos pontos cada unidade ganha (as paradas do mapa usam 1,5)
+let Z=1,S=176,C=88;const dens=z=>{Z=z;S=Math.round(176*z);C=S/2};const mk=()=>{const c=document.createElement('canvas');c.width=c.height=S;return c},CA=new Map();
 let hg,cg,mg;// contextos de altura, cor e metal
 const g=v=>`rgb(${v},${v},${v})`;
 // pinta a mesma forma nas três camadas, com a borda chanfrada na altura
@@ -53,21 +54,32 @@ function plate(k,elite){const r=RIM[k],R=70;let o;
  // cordão de contas no aro e fundo esmaltado rebaixado
  if(k!='stop')for(let i=0;i<36;i++){const a=i*Math.PI/18;put(circ(Math.cos(a)*63.5,Math.sin(a)*63.5,3.1),222,r[0],1,2,170)}else for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;put(circ(Math.cos(a)*67.5,Math.sin(a)*67.5,3.6),230,r[0],1,2,170)}
  put(inn,95,r[0],1,0);const q=k=='stop'?(()=>{const p=new Path2D();for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;p[i?'lineTo':'moveTo'](Math.cos(a)*58,Math.sin(a)*58)}p.closePath();return p})():circ(0,0,53.5);cut(q,72,r[1]);
+ // friso fino entre o aro e o esmalte
+ if(k!='stop'){hg.strokeStyle=g(150);hg.lineWidth=1.6;hg.beginPath();hg.arc(0,0,58.6,0,7);hg.stroke()}else{hg.strokeStyle=g(66);hg.lineWidth=2;const z=new Path2D();for(const R2 of[72.5,50]){for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;z[i?'lineTo':'moveTo'](Math.cos(a)*R2,Math.sin(a)*R2)}z.closePath()}hg.stroke(z)}
  // raios gravados no esmalte
  if(k!='stop')for(let i=0;i<24;i++){const a=i*Math.PI/12;hg.strokeStyle=g(i%2?64:80);hg.lineWidth=4;hg.beginPath();hg.moveTo(Math.cos(a)*18,Math.sin(a)*18);hg.lineTo(Math.cos(a)*53,Math.sin(a)*53);hg.stroke()}}
 /* ---- luz ---- */
 const h2=(i,j)=>{let n=Math.imul(i*374761+j*668265+77,1274126177);n^=n>>>13;return((n^n>>>16)>>>0)/4294967296},sm=t=>t*t*(3-2*t),no=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=sm(x-i),v=sm(y-j);return(h2(i,j)*(1-u)+h2(i+1,j)*u)*(1-v)+(h2(i,j+1)*(1-u)+h2(i+1,j+1)*u)*v};
-function lit(H,Cc,Mm,glow){const bl=(c,b)=>{const o=mk(),x=o.getContext('2d');x.filter=`blur(${b}px)`;x.drawImage(c,0,0);x.filter='none';return x.getImageData(0,0,S,S).data};
- const a=bl(H,1.1),w=bl(H,7),c=Cc.getContext('2d').getImageData(0,0,S,S),m=Mm.getContext('2d').getImageData(0,0,S,S).data,G=glow&&bl(glow,5),G0=glow&&glow.getContext('2d').getImageData(0,0,S,S).data,d=c.data,L=[-.5,-.62,.6];
- for(let j=0;j<S;j++)for(let i=0;i<S;i++){const q=(j*S+i)*4;if(!d[q+3])continue;const di=no(i/21+5,j/21)*.6+no(i/6,j/6+9)*.4;const X=(u,v)=>a[(Math.max(0,Math.min(S-1,v))*S+Math.max(0,Math.min(S-1,u)))*4],me=m[q]/255,gr=no(i/3.1,j/3.1)*.6+no(i/9,j/9)*.4,sc=no(i/1.6+j*.5,j/11);
-  let nx=-(X(i+1,j)-X(i-1,j))/34+(gr-.5)*.16,ny=-(X(i,j+1)-X(i,j-1))/34+(sc-.5)*.13*me,nz=1;const l=1/Math.hypot(nx,ny,nz);nx*=l;ny*=l;nz*=l;
-  const df=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]),rx=2*nz*nx,ry=2*nz*ny,rz=2*nz*nz-1,sp=Math.max(0,rx*L[0]+ry*L[1]+rz*L[2]),ao=Math.max(.38,Math.min(1.12,1-(w[q]-a[q])/150)),pat=(me?1:.55)*Math.max(0,(w[q]-a[q])/60)+Math.max(0,di-.42)*1.7*(me?1:.8);
-  const env=.10+.62*Math.max(0,-ry)*.9+.34*Math.max(0,rx)*.4+Math.pow(sp,6)*.55,s=Math.pow(sp,me?26:38)*(me?1.05:.5);
-  for(let k=0;k<3;k++){const al=Math.pow(d[q+k]/255,2.2)*(1-Math.min(.85,pat)*.72);let v=al*(df*1.25*(1-me*.55)+.26+me*env*1.15)*ao+s*(me?Math.pow(d[q+k]/255,.8):1)*[1,.93,.8][k]*ao;if(G)v+=(G[q+3]/255*.7+G0[q+3]/255*.75)*[.16,.95,.72][k];v=v*(1+v*.12)/(1+v*.42);d[q+k]=Math.min(255,Math.pow(v,.4545)*248)}}
+// ruído do metal e da pátina: calculado uma vez por tamanho
+const NM={},ruido=()=>NM[S]||(NM[S]=(()=>{const d=new Float32Array(S*S),g=new Float32Array(S*S),r=new Float32Array(S*S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const q=j*S+i,u=i/Z,v=j/Z;d[q]=no(u/21+5,v/21)*.6+no(u/6,v/6+9)*.4;g[q]=no(u/3.1,v/3.1)*.6+no(u/9,v/9)*.4-.5;r[q]=no(u/1.6+v*.5,v/11)-.5}return{d,g,r}})());
+function lit(H,Cc,Mm,glow){const bl=(c,b)=>{const o=mk(),x=o.getContext('2d',{willReadFrequently:true});x.filter=`blur(${b*Z}px)`;x.drawImage(c,0,0);x.filter='none';return x.getImageData(0,0,S,S).data};
+ const fi=Z>1,a=bl(H,fi?1.05:1.1),w=bl(H,7),c=Cc.getContext('2d').getImageData(0,0,S,S),m=Mm.getContext('2d').getImageData(0,0,S,S).data,G=glow&&bl(glow,5),G0=glow&&glow.getContext('2d').getImageData(0,0,S,S).data,d=c.data,L=[-.5,-.62,.6],N=ruido(),X=(u,v)=>a[((v<0?0:v>=S?S-1:v)*S+(u<0?0:u>=S?S-1:u))*4],kz=Z/34,s1=Math.round(3*Z),s2=Math.round(6*Z),s3=Math.round(10*Z),PW=PWT;
+ for(let j=0;j<S;j++)for(let i=0;i<S;i++){const q=(j*S+i)*4;if(!d[q+3])continue;const p=q>>2,di=N.d[p],h0=a[q],me=m[q]/255;
+  let nx=-(X(i+1,j)-X(i-1,j))*kz+N.g[p]*.16,ny=-(X(i,j+1)-X(i,j-1))*kz+N.r[p]*.13*me,nz=1;const l=1/Math.hypot(nx,ny,nz);nx*=l;ny*=l;nz*=l;
+  const df=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2]),rx=2*nz*nx,ry=2*nz*ny,rz=2*nz*nz-1,sp=Math.max(0,rx*L[0]+ry*L[1]+rz*L[2]),ao=Math.max(.38,Math.min(1.12,1-(w[q]-h0)/150)),pat=(me?1:.55)*Math.max(0,(w[q]-h0)/60)+Math.max(0,di-.42)*1.7*(me?1:.8);
+  // nas paradas do mapa: sombra que as partes altas lançam nas baixas, horizonte refletido no metal e quinas gastas
+  let sh=1,hz=0,gs=0;if(fi){const o=Math.max(X(i-s1*.62|0,j-s1*.78|0)-h0-26,X(i-s2*.62|0,j-s2*.78|0)-h0-46,X(i-s3*.62|0,j-s3*.78|0)-h0-70);sh=1-Math.min(.62,Math.max(0,o/70));if(me){const y=-ry;hz=(y>.02?Math.min(1,(y-.02)*7)*(1-.55*Math.min(1,y)):0)*.24-(y<0&&y>-.45?.10:0);gs=Math.max(0,Math.min(1,(h0-w[q]-16)/46))*.42}}
+  const env=.10+.62*Math.max(0,-ry)*.9+.34*Math.max(0,rx)*.4+Math.pow(sp,6)*.55+hz,s=Math.pow(sp,me?(fi?34:26):38)*(me?1.05:.5)*sh;
+  for(let k=0;k<3;k++){const al0=PW[d[q+k]]*(1-Math.min(.85,pat)*.72),al=al0+(gs?(PW[d[q+k]]*1.9+.03-al0)*gs:0);let v=al*(df*1.25*(1-me*.55)*sh+.26+me*env*1.15)*ao*(.55+.45*sh)+s*(me?Math.pow(d[q+k]/255,.8):1)*(k?k>1?.8:.93:1)*ao;if(G)v+=(G[q+3]/255*.7+G0[q+3]/255*.75)*[.16,.95,.72][k];v=v*(1+v*.12)/(1+v*.42);d[q+k]=Math.min(255,Math.pow(v,.4545)*248)}}
  Cc.getContext('2d').putImageData(c,0,0);return Cc}
-const begin=()=>{const H=mk(),A=mk(),M=mk();hg=H.getContext('2d');cg=A.getContext('2d');mg=M.getContext('2d');hg.fillStyle='#000';hg.fillRect(0,0,S,S);for(const x of[hg,cg,mg])x.translate(C,C);return[H,A,M]};
-const show=(c,o)=>{c.width=c.height=S;c.getContext('2d').drawImage(o,0,0);c.classList.add('hq')};
-function token(c,k,lv,elite){const id=[k,lv,!!elite].join();let o=CA.get(id);if(!o){const L=begin(),st=isNaN(k);if(k=='coin'||k=='ban'||k=='glory')at(0,0,0,1.55,GL[k]);else{plate(st?'stop':lv,elite);at(0,st?1:lv==5?5:0,0,st?.98:lv==5?.9:1,GL[k]||GL.event)}o=lit(...L);CA.set(id,o)}show(c,o)}
+const PWT=Float32Array.from({length:256},(_,i)=>Math.pow(i/255,2.2));
+const begin=()=>{const H=mk(),A=mk(),M=mk();hg=H.getContext('2d');cg=A.getContext('2d');mg=M.getContext('2d');hg.fillStyle='#000';hg.fillRect(0,0,S,S);for(const x of[hg,cg,mg]){x.translate(C,C);x.scale(Z,Z)}return[H,A,M]};
+const show=(c,o)=>{c.width=c.height=o.width;c.getContext('2d').drawImage(o,0,0);c.classList.add('hq')};
+function token(c,k,lv,elite){const id=[k,lv,!!elite].join();let o=CA.get(id);if(!o){dens(1.5);const L=begin(),st=isNaN(k);if(k=='coin'||k=='ban'||k=='glory')at(0,0,0,1.55,GL[k]);else{plate(st?'stop':lv,elite);at(0,st?1:lv==5?5:0,0,st?.98:lv==5?.9:1,GL[k]||GL.event)}o=lit(...L);dens(1);CA.set(id,o)}show(c,o)}
+// parada que ficou para trás: a medalha vira um carimbo de tinta no papel (fundo entintado, desenho e aro em claro)
+function carimbo(c,k,lv,elite){const K='x'+[k,lv,!!elite].join();let o=CA.get(K);if(!o){token(c,k,lv,elite);o=document.createElement('canvas');o.width=o.height=c.width;const x=o.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0);const n=o.width,z=n/176,im=x.getImageData(0,0,n,n),d=im.data;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=(j*n+i)*4,l=(d[q]*.3+d[q+1]*.59+d[q+2]*.11)/255,t=Math.max(0,Math.min(1,(l-.16)/.26)),w=no(i/z/3,j/z/3)*.5+no(i/z/13+9,j/z/13)*.5;d[q+3]*=(.70*(1-t)+.10*t)*(w<.34?.45:1);d[q]=52;d[q+1]=30;d[q+2]=18}
+  x.putImageData(im,0,0);CA.set(K,o)}show(c,o)}
 // pedra rúnica: laje lascada com o sinal aceso
 function rune(c,id,ln){const K='r'+id;let o=CA.get(K);if(!o){const L=begin(),G=mk(),x=G.getContext('2d'),p=new Path2D();let s=0;for(const q of id)s=s*31+q.charCodeAt(0)|0;for(let i=0;i<13;i++){const a=i*Math.PI*2/13,r=68+h2(i,s&255)*14;p[i?'lineTo':'moveTo'](Math.cos(a)*r*.86,Math.sin(a)*r)}p.closePath();put(p,205,'#6a6670',0,16,70);for(let i=0;i<9;i++)line(P(`M${(h2(i,s&99)-.5)*120} ${(h2(i,7)-.5)*130} l${(h2(i,3)-.5)*30} ${(h2(i,4)-.5)*30}`),1.6,165,'#4d4a54');
   hg.globalCompositeOperation='source-atop';const w=new Path2D();for(const[a,b,e,f]of ln){w.moveTo((a-6)*13,(b-5.6)*13);w.lineTo((e-6)*13,(f-5.6)*13)}line(w,13,110,'#26413f');x.translate(C,C);x.lineWidth=6;x.lineCap=x.lineJoin='round';x.strokeStyle='#fff';x.stroke(w);o=lit(...L,G);CA.set(K,o)}show(c,o)}
@@ -75,5 +87,5 @@ function rune(c,id,ln){const K='r'+id;let o=CA.get(K);if(!o){const L=begin(),G=m
 function relief(src){const L=begin(),G=S/src.width;for(const x of L.map(c=>c.getContext('2d')))x.setTransform(1,0,0,1,0,0);cg.drawImage(src,0,0,S,S);const d=cg.getImageData(0,0,S,S),H=hg.createImageData(S,S),M=mg.createImageData(S,S);for(let q=0;q<d.data.length;q+=4){const R=d.data[q],V=d.data[q+1],B=d.data[q+2],l=R*.35+V*.5+B*.15,a=d.data[q+3],gold=R>120&&R-B>70&&V>70?.75:Math.abs(R-B)<34&&l>95?.55:0,h=60+l*.62;for(let k=0;k<3;k++){H.data[q+k]=a?h:0;M.data[q+k]=gold*255}H.data[q+3]=M.data[q+3]=255;if(a>0){for(let k=0;k<3;k++)d.data[q+k]=Math.min(255,d.data[q+k]*1.04)}}
  hg.putImageData(H,0,0);mg.putImageData(M,0,0);cg.putImageData(d,0,0);return lit(...L)}
 function botao(c,k,b){const L=begin();placa(b);at(0,0,0,.98,GL[k]);show(c,lit(...L))}
-window.Token={token,rune,relief,botao};
+window.Token={token,carimbo,rune,relief,botao};
 })();
