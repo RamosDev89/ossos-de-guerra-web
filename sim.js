@@ -208,7 +208,7 @@
     dispersa: { n: 'Dispersa', d: 'Soldados afastados: flechas causam 50% menos dano e a tropa anda 12% mais rápido, mas sofre 36% mais dano corpo a corpo' }
   };
   // Regras da manobra. Ficam aqui para os textos e o equilíbrio usarem os mesmos números
-  const RG = { flanco: 1.6, costas: 2.3, cerco: .45, aura: .1, escudo: .05, firma: .18, raio: 32, cansa: .15, espera: 1, carga: { 4: 1.6, 12: .9 }, cargaO: .5, corrida: 45, arqPerto: .35, solta: 16, volta: 1.5, esquiva: .5, perto: 30, passa: 10, desvia: 11 }; // volta: velocidade do lobo ao dar a volta; esquiva: flechas causam menos dano nele durante a corrida
+  const RG = { flanco: 1.6, costas: 2.3, cerco: .45, aura: .1, escudo: .05, firma: .18, raio: 32, cansa: .15, espera: 1, carga: { 4: 1.6, 12: .9 }, cargaO: .5, corrida: 45, arqPerto: .35, solta: 16, volta: 1.7, esquiva: .5, perto: 30, passa: -6, desvia: 11 }; // volta: velocidade do lobo ao dar a volta; esquiva: flechas causam menos dano nele durante a corrida
 
   // Espaço de cada soldado: [lado a lado, da frente para trás]. Lobo e cavalo têm corpo comprido
   const GAP = { 4: [14, 17], 12: [13, 15.5] }, gaps = (form, t) => { const k = (FX[form] || {}).gap || 1, g = GAP[t] || [13, 13]; return [g[0] * k, g[1] * k]; };
@@ -330,23 +330,24 @@
     for (const k in B.g[1 - g.side]) { const e = B.g[1 - g.side][k]; if (!e.n || (e.boss && B.esc && e.n == 1)) continue;
       const d = hyp(e.x - g.x, e.y - g.y) / B.S, up = beats(g.t, e.t), dn = beats(e.t, g.t), ea = T[e.t].arc; let v = d + 12;
       if (arc) { if (d > g.r0) v += 200; else if (!ea && d < 55) v *= .45; if (up) v *= .7; }
-      else if (g.t == 12) { if (ea) v -= 1e5; else if (up) v *= .5; }
+      else if (g.t == 12) { if (ea) v -= e.t == 8 ? 2e5 : 1e5; else if (up) v *= .5; }
       else if (g.t == 4) { if (ea) v *= .4; else if (up) v *= .6; if (dn) v *= 2; }
       else { if (up) v *= .6; if (dn) v *= 1.3; }
       if (e == g.fo) v *= .75; if (v < bs) bs = v, b = e; }
     return b || near(B, g);
   }
-  // Lobos dão a volta: 0 abre para a beirada mais livre, 1 corre por ela até passar do alvo, 2 fecha pelas costas
+  // Lobos dão a volta: 0 abre para uma beirada (a mais livre; se tanto faz, sorteia), 1 corre por ela até emparelhar com o alvo, 2 fecha, cada lobo no seu alvo.
+  // pz: pinça, metade da matilha por cada beirada. b: quanto se afasta da beirada, para uma volta não ser igual à outra
   const cacador = g => g.t == 12 && !g.boss && MODO.s();
   function volta(B, g, E) {
-    const F = B.field, S = B.S, dir = g.side ? -1 : 1, H = g.cc = g.cc || { e: null, p: 0, k: 0 }, m = 9 + 2.2 * Math.sqrt(g.n);
+    const F = B.field, S = B.S, dir = g.side ? -1 : 1, H = g.cc = g.cc || { e: null, p: 0, k: 0 }, m = 9 + 2.2 * Math.sqrt(g.cc && g.cc.pz ? g.n / 2 : g.n) + (g.cc && g.cc.b || 0) * F.h, gy = g.cc && g.cc.pz && g.cc.p < 2 ? g.ay : g.y;
     if (H.e != E) { const perto = hyp(E.x - g.x, E.y - g.y) < RG.perto * S || (E.x - g.x) * dir < 0; H.e = E; H.p = perto ? 2 : 0;
-      if (!H.k) { let a = 0, b = 0; for (const j in B.g[1 - g.side]) { const e = B.g[1 - g.side][j]; if (e.n) e.y < F.h / 2 ? a += e.n : b += e.n; } a += Math.max(0, g.y - F.h / 2) * .25; b += Math.max(0, F.h / 2 - g.y) * .25; for (const j in B.g[g.side]) { const h = B.g[g.side][j]; if (h != g && h.cc && h.cc.k) h.cc.k < 0 ? a += 30 : b += 30; } H.k = a < b || a == b && g.y < F.h / 2 ? -1 : 1; } }
+      if (!H.k) { let a = 0, b = 0; for (const j in B.g[1 - g.side]) { const e = B.g[1 - g.side][j]; if (e.n) { const q = Math.max(0, Math.min(1, e.y / F.h)); a += e.n * (1 - q); b += e.n * q; } } a += Math.max(0, g.y - F.h / 2) * .25; b += Math.max(0, F.h / 2 - g.y) * .25; for (const j in B.g[g.side]) { const h = B.g[g.side][j]; if (h != g && h.cc && h.cc.k) h.cc.k < 0 ? a += 30 : b += 30; } H.k = a < b * .75 ? -1 : b < a * .75 ? 1 : R() < .5 ? -1 : 1; H.pz = g.n >= 10 && !Object.values(B.g[g.side]).some(h => h != g && h.cc && h.cc.k) && R() < .4; H.b = R() * .12; } }
     const y = H.k < 0 ? m : F.h - m;
-    if (H.p == 0 && (Math.abs(g.y - y) < 9 || (E.x - g.x) * dir < 30 * S)) H.p = 1;
+    if (H.p == 0 && (Math.abs(gy - y) < 9 || (E.x - g.x) * dir < 30 * S)) H.p = 1;
     if (H.p == 1 && (g.x - E.x) * dir > RG.passa * S) H.p = 2;
     if (B.t > 40) H.p = 2;
-    return H.p == 2 ? [E.x, E.y] : H.p ? [Math.max(8, Math.min(F.w - 8, E.x + dir * (RG.passa + 22) * S)), y] : [g.x + dir * Math.max(26 * S, Math.abs(y - g.y) * .7), y];
+    return H.p == 2 ? [E.x, E.y] : H.p ? [Math.max(8, Math.min(F.w - 8, E.x + dir * (RG.passa + 22) * S)), y] : [g.x + dir * Math.max(26 * S, Math.abs(y - gy) * .7), y];
   }
   const turn = (a, b, m) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return a + Math.max(-m, Math.min(m, d)); };
   // Uma tropa: fadiga, para onde anda e para onde está virada
@@ -385,7 +386,7 @@
     // arqueiro em marcha para quando o alvo entra no alcance, se a ordem é atirar
     if (go && T[g.t].arc && g.ord == 'atira' && hyp(E.x - g.x, E.y - g.y) < g.r0 * S * .8) go = 0;
     if (!go) { g.st = 'segura'; g.run = 0; g.set = (g.set || 0) + dt; g.ang = turn(g.ang, Math.atan2(E.y - g.y, E.x - g.x), dt * .7); return; }
-    g.st = 'marcha'; g.set = 0; const dx = gx - g.ax, dy = gy - g.ay, d = hyp(dx, dy), last = g.i >= g.path.length - 1, dash = g.corre ? RG.volta : last && g.ord == 'carga' ? 1.3 : 1, lag = hyp(g.x - g.ax, g.y - g.ay), v = g.sp * S * dash * (1 - .25 * g.fat) * (lag > 16 + 6 * S ? .35 : 1) * dt;
+    g.st = 'marcha'; g.set = 0; const dx = gx - g.ax, dy = gy - g.ay, d = hyp(dx, dy), last = g.i >= g.path.length - 1, dash = g.corre ? RG.volta : last && g.ord == 'carga' ? 1.3 : 1, lag = g.corre && g.cc.pz ? Math.abs(g.x - g.ax) : hyp(g.x - g.ax, g.y - g.ay), v = g.sp * S * dash * (1 - .25 * g.fat) * (lag > 16 + 6 * S ? .35 : 1) * dt;
     if (d <= Math.max(v, 3)) { if (g.aj !== null) { g.ax = gx; g.ay = gy; return; } if (g.i < g.path.length) g.i++; else g.ax = gx, g.ay = gy; return; }
     const w = Math.atan2(dy, dx); if (Math.cos(w - g.ang) < .5) g.run *= .5; g.ang = turn(g.ang, w, dt * 2.6); const s = v; g.ax += dx / d * s; g.ay += dy / d * s; g.run += s; g.tr += s * (dash > 1 ? 1.5 : 1) * (g.t == 4 || g.t == 12 ? .6 : 1);
   }
@@ -441,7 +442,7 @@
         const fight = g.st == 'luta', arc = !!T[u.t].arc;
         if (!u.tg || u.tg.hp <= 0 || u.rt <= 0 || (u.tg.imm && B.esc)) {
           u.rt = .3 + R() * .2; let t = null; const cc = g.cc, solto = MODO.s() && !u.boss;
-          if (cc && g.fo && g.fo.n) { if (cc.p) { let bd = (cc.p > 1 ? 70 : RG.desvia) * S; for (const v of g.fo.u) if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (d < (cc.p > 1 ? 70 : RG.desvia) * S) { const c = preco(u, v, d); if (c < bd) bd = c, t = v; } } } }
+          if (cc && g.fo && g.fo.n) { if (cc.p) { let bd = cc.p > 1 ? 1e9 : RG.desvia * S; for (const v of g.fo.u) if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (cc.p > 1 || d < RG.desvia * S) { const c = preco(u, v, d); if (c < bd) bd = c, t = v; } } } }
           else if (solto && !arc && g.st != 'segura') { t = mira(B, u, 30); if (!t && g.fo && g.fo.n && hyp(g.fo.x - g.x, g.fo.y - g.y) < 105 * S) t = mira(B, u, 85 * S); }
           else t = seek(B, u, arc ? 16 : fight ? 44 : g.ord == 'segura' ? 26 : 32);
           if (!t && arc && g.fo && !(g.fo.boss && B.esc)) { let bd = 1e9; const E = g.fo.u; for (let k = 0; k < 7; k++) { const v = E[ri(E.length)]; if (v.hp > 0 && !(v.imm && B.esc)) { const d = hyp(v.x - u.x, v.y - u.y); if (d < bd) bd = d, t = v; } } }
@@ -463,7 +464,7 @@
         } 
         if (!sp && !(v && hyp(v.x - u.x, v.y - u.y) <= (arc ? u.r * S : u.r * 1.2) + (v.big ? 6 : 0))) {
           if (fight && (g.ord != 'segura' || g.eng > .3) && !arc && g.fo) { const dx = g.fo.x - u.x, dy = g.fo.y - u.y, d = hyp(dx, dy) || 1; mx = dx / d; my = dy / d; sp = u.sp * Math.sqrt(S) * .8; }
-          else if (!(arc && v && g.st != 'marcha')) { const A = MODO.s() && g.st == 'marcha' && !u.big ? (g.corre ? 11 : 3.5) * Math.min(1, B.t / 2) : 0, oy = u.oy * (g.corre ? .55 : 1), dx = g.ax + u.ox * g.c - oy * g.s - u.x + A * Math.sin(B.t * u.vi * 1.7 + u.oy * 1.3 + u.jx * 4), dy = g.ay + u.ox * g.s + oy * g.c - u.y + A * Math.cos(B.t * u.vi * 1.4 + u.ox * 1.7 + u.jy * 4), d = hyp(dx, dy); if (d > 1.5) { mx = dx / d; my = dy / d; sp = (u.vi || 1) * Math.min(g.sp * S * 1.45 * (g.corre ? RG.volta : 1), d * 4 + 4); } }
+          else if (!(arc && v && g.st != 'marcha')) { const A = MODO.s() && g.st == 'marcha' && !u.big ? (g.corre ? 11 : 3.5) * Math.min(1, B.t / 2) : 0, pz = g.corre && g.cc.pz && u.jy > 0, oy = u.oy * (g.corre ? .55 : 1), dx = g.ax + u.ox * g.c - oy * g.s - u.x + A * Math.sin(B.t * u.vi * 1.7 + u.oy * 1.3 + u.jx * 4), dy = (pz ? B.field.h - g.ay - u.ox * g.s - oy * g.c : g.ay + u.ox * g.s + oy * g.c) - u.y + A * Math.cos(B.t * u.vi * 1.4 + u.ox * 1.7 + u.jy * 4), d = hyp(dx, dy); if (d > 1.5) { mx = dx / d; my = dy / d; sp = (u.vi || 1) * Math.min(g.sp * S * 1.45 * (g.corre ? RG.volta : 1), d * 4 + 4); } }
         }
       }
       if (sp) { u.x += mx * sp * dt; u.y += my * sp * dt; u.walk += dt * sp * .3 / S; }
@@ -483,7 +484,7 @@
   // ================= CAMPANHA =================
   // Escala inimiga por batalha w (1, 2, 3...): nk = batalhas por dado extra, h/d = vida e dano (base e crescimento),
   // q/l = batalhas por qualidade e nível, b = chefe (base, por batalha), ini = ajuste por batalha (suaviza a entrada de cada dado extra), inf = ritmo após a 12ª
-  const E = { z: 1.24, nk: 2.5, h: 1.06, hk: 1.08, d: 1.06, dk: 1.065, q: 9, l: 6, b: 1.5, bk: .27, ini: [.55, .68, .8, .92, .87, 1.04, 1.12, .99, .97, .87, .935, .985], inf: 1.1 };
+  const E = { z: 1.27, nk: 2.5, h: 1.06, hk: 1.08, d: 1.06, dk: 1.065, q: 9, l: 6, b: 1.5, bk: .27, ini: [.55, .68, .8, .92, .87, 1.04, 1.12, .99, .97, .87, .935, .985], inf: 1.1 };
   const LEN = 6, GOAL = 6; // batalhas por ato e por campanha
   const HZ = {
     nevoa:   { n: 'Névoa', d: 'Você tem 1 nova rolagem a menos' },
