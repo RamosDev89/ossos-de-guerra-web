@@ -15,15 +15,16 @@ function item(c,id,hide){if(chief(c,id))return true;let k=IT.indexOf(id),A='iten
 function scene(c,id){const ev=window.Sim&&Sim.EV[id];if(ev&&ev.sc)id=ev.sc;if(!SCN.includes(id)&&id!='shop'&&id!='banca'&&id!='title')id='road';c._s=id;c.classList.add('hq');const go=()=>{if(c._s!=id)return;const i=IM[id].i;c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);c.classList.remove('in');void c.offsetWidth;c.classList.add('in')};if(!get(id).ok){c.width=16;c.height=9;const x=c.getContext('2d');x.fillStyle='#120c0d';x.fillRect(0,0,16,9)}when(id,go);return true}
 let gl=null;const glow=(x,X,Y,R,a,h='255,150,60')=>{if(!gl||gl.h!=h){}const g=x.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,`rgba(${h},${a})`);g.addColorStop(1,`rgba(${h},0)`);x.fillStyle=g;x.fillRect(X-R,Y-R,R*2,R*2)};
 const h=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v)},EM=Array.from({length:60},(_,i)=>[h(i,1)*1600,h(i,2)*900,.3+h(i,3),h(i,4)*7,1+h(i,5)*2.6]);
-const big=c=>{if(c.width!=1600){c.width=1600;c.height=900;c.classList.add('hq')}return c.getContext('2d')};
+// menu e fortaleza: coordenadas em 1600x900, desenho na resolução da tela (até 2560)
+const big=c=>{const d=Math.min(2560,Math.max(1600,Math.ceil(Math.max(innerWidth,innerHeight*16/9)*(window.devicePixelRatio||1)/320)*320));if(c.width!=d){c.width=d;c.height=d*9/16;c.classList.add('hq')}const x=c.getContext('2d');x.setTransform(d/1600,0,0,d/1600,0,0);return x};
 // menu: mesa do comandante; as quatro velas tremem e a luz delas respira sobre o mapa
 const VE=[[262,150,1],[210,268,.7],[1345,140,1],[1402,243,.7]];
-function title(c,t,still){if(!get('menu').ok)return false;const x=big(c),q=still?0:t;x.globalCompositeOperation='source-over';x.drawImage(IM.menu.i,0,0);x.globalCompositeOperation='lighter';
+function title(c,t,still){if(!get('menu').ok)return false;const x=big(c),q=still?0:t;x.globalCompositeOperation='source-over';x.drawImage(IM.menu.i,0,0,1600,900);x.globalCompositeOperation='lighter';
  VE.forEach(([a,b,k],i)=>{const f=.5+.28*Math.sin(q*7.3+i*2.1)+.16*Math.sin(q*17.9+i*5)+.1*Math.sin(q*31+i);glow(x,a+3*Math.sin(q*5+i),b,75*k,.10+.16*f,'255,214,140');glow(x,a,b+40,360*k,.03+.07*f)});
  for(let i=0;i<22;i++){const[a,b,v,p,r]=EM[i],Y=((b-q*9*v)%700+700)%700,X=((a+Math.sin(q*.35+p)*50+q*6*v)%1600+1600)%1600,k=.16+.16*Math.sin(q*.9+p);if(k>.04){x.fillStyle=`rgba(255,226,170,${k})`;x.beginPath();x.arc(X,Y,r*.55,0,7);x.fill()}}x.globalCompositeOperation='source-over';return true}
 const LT={vida:[46,166],dano:[204,166],mao:[126,166],bolsa:[280,166],ouro:[44,92],band:[118,92],sorte:[192,92],recruta:[272,92]};
-function fort(c,lv,max,t,still,tier){if(!get('fort').ok)return false;const x=big(c),q=still?0:t,K=5;x.globalCompositeOperation='source-over';x.drawImage(IM.fort.i,0,0);
- for(const k of['ouro','band','sorte','recruta','vida','mao','dano','bolsa']){const n=tier(lv[k]|0,max[k]||1);if(!n)continue;const o=get('f_'+k+n),[a,b]=LT[k];if(o.ok)x.drawImage(o.i,Math.max(0,a-36)*K,(b-(b<100?64:62))*K)}
+function fort(c,lv,max,t,still,tier){if(!get('fort').ok)return false;const x=big(c),q=still?0:t,K=5;x.globalCompositeOperation='source-over';x.drawImage(IM.fort.i,0,0,1600,900);
+ for(const k of['ouro','band','sorte','recruta','vida','mao','dano','bolsa']){const n=tier(lv[k]|0,max[k]||1);if(!n)continue;const o=get('f_'+k+n),[a,b]=LT[k];if(o.ok){const X=Math.max(0,a-36),Y=b-(b<100?64:62);x.drawImage(o.i,X*K,Y*K,(Math.min(320,a+36)-X)*K,(Math.min(180,b+9)-Y)*K)}}
  x.globalCompositeOperation='lighter';[[4,106],[86,106],[234,106],[314,106]].forEach(([a,b],i)=>glow(x,a*K,b*K,120+12*Math.sin(q*11+i*2),.17+.05*Math.sin(q*9+i*3)+.03*Math.sin(q*27+i)));if(lv.dano)glow(x,208*K,158*K,95,.16+.07*Math.sin(q*8));if(lv.sorte)glow(x,192*K,76*K,140,.13+.06*Math.sin(q*1.7),'70,230,205');x.globalCompositeOperation='source-over';return true}
 const A=window.Art,S=window.Stage;
 if(A){for(const[k,p]of[['relic',''],['up',''],['hazard','h_']]){const f=A[k];A[k]=(c,id,w)=>item(c,p+id,w)||f(c,id)}A.scene=(c,id)=>scene(c,id)}
