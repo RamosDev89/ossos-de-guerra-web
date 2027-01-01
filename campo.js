@@ -1,6 +1,6 @@
 // Campo de batalha em alta resolução: terrenos e tropas prontos (img/campo*.webp, img/tropas*.webp).
 (function(){
-const IM={},get=n=>{let o=IM[n];if(!o){const i=new Image();o=IM[n]={i,ok:false};i.onload=()=>{o.ok=true};let e=0;i.onerror=()=>{if(e++<4)setTimeout(()=>{i.src='img/'+n+'.webp?'+e},900*e)};i.src='img/'+n+'.webp'}return o};
+const IM={},get=n=>{let o=IM[n];if(!o){const i=new Image();o=IM[n]={i,ok:false};i.onload=()=>{o.ok=true};i.src='img/'+n+'.webp'}return o};
 const T=[4,6,8,10,12,20],FR='abnwhrd',mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const bg=w=>'campo'+(Top.biome(w)+4*((w-1)%3%2));
 // Folhas em grade: célula i = linha*42 + pose*6 + tropa. Tela pequena usa a versão de meio tamanho (p), que pesa um quarto na memória
