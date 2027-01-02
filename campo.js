@@ -88,15 +88,25 @@ let CA=new Map(),PX=0;const COR=['95,210,184','255,96,76'];
 const LAD=[.3,.42,.6,.85,1.2,1.7,2.4,3.4,4.8,6.6,9],step=k=>{for(const v of LAD)if(v>=k*.94)return v;return 9};
 // vr (0 a 2): tom da roupa, para a tropa rasa não parecer carimbada
 const TOM={20:['','#6b35126b','#f6e3b45e'],0:['','#2a1c1a22','#fff0d824']};
-function unit(t,side,q,f,a16,k,fl,rk,bo,vr){const cb=bo&&fo('chefes').ok?CH.indexOf(bo):-1,sp=Sim.T[t].foe?Sim.T[t].spr:-1;if(sp>=0&&!fo('inimigos').ok)return Top.unit(t,side,q,f,a16,k,fl,rk);const ti=T.indexOf(t),fi=FR.indexOf(f);q=Math.min(5,q|0);const row=rk==2?9:rk?(q<2?6:q<4?7:8):q,id=((((((k*20|0)*7+fi)*16+a16)*10+row)*12+(cb>=0?6+cb:sp>=0?20+sp:ti))*2+side)*2+(fl?1:0)+(vr?vr*1e10:0)+(sp>=0||cb>=0?'x':'');let c=CA.get(id);if(c)return c;if(CA.size>5000||PX>9e7){CA=new Map();PX=0}
- const s=40*k,R=Math.ceil(s*.62)+4,n=R*2;c=mk(n,n);PX+=n*n;const x=c.getContext('2d'),p=mk(n,n),y=p.getContext('2d');y.imageSmoothingQuality='high';y.translate(R,R);y.rotate(a16*Math.PI/8);if(cb>=0){const z=s*.68;cel(y,'chefes',7,cb*7+fi,z)}else if(sp>=0)cel(y,'inimigos',14,(q<2?0:q<4?1:2)*28+fi*4+sp,s);else if(row>5)cel(y,'herois'+side,14,(row-6)*42+fi*6+ti,s);else cel(y,'tropas'+side,21,row*42+fi*6+ti,s);y.setTransform(1,0,0,1,0,0);if(vr){y.globalCompositeOperation='source-atop';y.fillStyle=(TOM[t]||TOM[0])[vr];y.fillRect(0,0,n,n);y.globalCompositeOperation='source-over'}
+// Rascunhos: cada boneco novo é pintado sempre nas mesmas quatro telas do seu tamanho. Criar telas a cada boneco pesava na luta
+const RAS=new Map();function rasc(n){let r=RAS.get(n);if(!r){if(RAS.size>24)RAS.clear();RAS.set(n,r=[0,1,2,3].map(()=>{const c=mk(n,n);c.x2=c.getContext('2d',CPU);return c}))}for(const c of r){const x=c.x2;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.clearRect(0,0,n,n)}return r}
+// Bonecos prontos, um por tela e já aparados: a borda vazia do desenho custava mais da metade da tinta gasta por quadro. cota: quantos bonecos novos cabem neste quadro
+let FA=new Map(),FP=0,cota=0;const quadro=n=>{cota=n},CPU={willReadFrequently:true};
+function guarda(c){const n=c.n,d=new Uint32Array(c.x2.getImageData(0,0,n,n).data.buffer);let x0=n,x1=0,y0=n,y1=0;for(let j=0,i=0;j<n;j++)for(let k=0;k<n;k++,i++)if(d[i]>>>24>9){if(k<x0)x0=k;if(k>x1)x1=k;if(j<y0)y0=j;if(j>y1)y1=j}
+ if(x1<x0)x0=y0=0,x1=y1=1;const w=x1-x0+1,h=y1-y0+1,o=mk(w,h);o.getContext('2d',CPU).drawImage(c,-x0,-y0);FP+=w*h;return{c:o,n,X:x0,Y:y0,w,h}}
+// modo 0: tela inteira e guardada (menus, guia); 1: aparado, respeitando a cota (devolve null se ela acabou); 2: uso único, sem guardar (corpos)
+function unit(t,side,q,f,a16,k,fl,rk,bo,vr,modo){const cb=bo&&fo('chefes').ok?CH.indexOf(bo):-1,sp=Sim.T[t].foe?Sim.T[t].spr:-1;if(sp>=0&&!fo('inimigos').ok)return Top.unit(t,side,q,f,a16,k,fl,rk);const ti=T.indexOf(t),fi=FR.indexOf(f);q=Math.min(5,q|0);const row=rk==2?9:rk?(q<2?6:q<4?7:8):q,id=((((((k*20|0)*7+fi)*16+a16)*10+row)*12+(cb>=0?6+cb:sp>=0?20+sp:ti))*2+side)*2+(fl?1:0)+(vr?vr*1e10:0)+(sp>=0||cb>=0?'x':'');if(modo==1){let e=FA.get(id);if(e)return e;if(cota<=0)return null;cota--;if(FP>3e7||FA.size>4000){FA=new Map();FP=0}e=guarda(pinta(t,f,k,fl,rk,vr,a16,q,side,cb,sp,ti,fi,row));FA.set(id,e);return e}
+ if(modo==2)return pinta(t,f,k,fl,rk,vr,a16,q,side,cb,sp,ti,fi,row);
+ let c=CA.get(id);if(c)return c;if(CA.size>1500||PX>4e7){CA=new Map();PX=0}const r=pinta(t,f,k,fl,rk,vr,a16,q,side,cb,sp,ti,fi,row);c=mk(r.n,r.n);c.getContext('2d').drawImage(r,0,0);c.R=r.R;PX+=r.n*r.n;CA.set(id,c);return c}
+function pinta(t,f,k,fl,rk,vr,a16,q,side,cb,sp,ti,fi,row){
+ const s=40*k,R=Math.ceil(s*.62)+4,n=R*2;const[c,p,h,o2]=rasc(n),x=c.x2,y=p.x2;y.imageSmoothingQuality='high';y.translate(R,R);y.rotate(a16*Math.PI/8);if(cb>=0){const z=s*.68;cel(y,'chefes',7,cb*7+fi,z)}else if(sp>=0)cel(y,'inimigos',14,(q<2?0:q<4?1:2)*28+fi*4+sp,s);else if(row>5)cel(y,'herois'+side,14,(row-6)*42+fi*6+ti,s);else cel(y,'tropas'+side,21,row*42+fi*6+ti,s);y.setTransform(1,0,0,1,0,0);if(vr){y.globalCompositeOperation='source-atop';y.fillStyle=(TOM[t]||TOM[0])[vr];y.fillRect(0,0,n,n);y.globalCompositeOperation='source-over'}
  if(f!='d'){// luz fixa da tela: o boneco gira, o sol não
   y.globalCompositeOperation='source-atop';const l=k*(rk?11:8),g=y.createLinearGradient(R-l*.7,R-l*.7,R+l*.7,R+l*.7);g.addColorStop(0,'#fff0d226');g.addColorStop(.45,'#fff0d200');g.addColorStop(.55,'#0a071800');g.addColorStop(1,'#0a071830');y.fillStyle=g;y.fillRect(0,0,n,n);y.globalCompositeOperation='source-over';
-  const h=mk(n,n),z=h.getContext('2d');z.drawImage(p,0,0);z.globalCompositeOperation='source-in';z.fillStyle='#060304';z.fillRect(0,0,n,n);const o=Math.max(1,k*(rk?2.6:t==4?2.4:1.7));{const e=Math.max(.6,k*.24);x.globalAlpha=.42;for(const[a,b]of[[-e,0],[e,0],[0,-e],[0,e]])x.drawImage(h,a,b)}x.globalAlpha=.5;x.drawImage(h,o,o*.8);x.globalAlpha=.25;x.drawImage(h,o*1.5,o*1.25);x.globalAlpha=1}
+  const z=h.x2;z.drawImage(p,0,0);z.globalCompositeOperation='source-in';z.fillStyle='#060304';z.fillRect(0,0,n,n);const o=Math.max(1,k*(rk?2.6:t==4?2.4:1.7));{const e=Math.max(.6,k*.24);x.globalAlpha=.42;for(const[a,b]of[[-e,0],[e,0],[0,-e],[0,e]])x.drawImage(h,a,b)}x.globalAlpha=.5;x.drawImage(h,o,o*.8);x.globalAlpha=.25;x.drawImage(h,o*1.5,o*1.25);x.globalAlpha=1}
  // mortos: quase sem cor e mais escuros, para nunca parecerem tropa viva
- if(f=='d'){const o=mk(n,n),v=o.getContext('2d');v.drawImage(p,0,0);y.globalCompositeOperation='saturation';y.globalAlpha=.6;y.fillStyle='#777';y.fillRect(0,0,n,n);y.globalAlpha=1;y.globalCompositeOperation='destination-in';y.drawImage(o,0,0)}
+ if(f=='d'){const o=o2,v=o.x2;v.drawImage(p,0,0);y.globalCompositeOperation='saturation';y.globalAlpha=.6;y.fillStyle='#777';y.fillRect(0,0,n,n);y.globalAlpha=1;y.globalCompositeOperation='destination-in';y.drawImage(o,0,0)}
  if(fl||f=='d'){y.globalCompositeOperation='source-atop';y.fillStyle=f=='d'?'#160b0a4d':rk?'#fff0d655':'#fff0d6a0';y.fillRect(0,0,n,n)}
- x.drawImage(p,0,0);c.R=R;CA.set(id,c);return c}
+ x.drawImage(p,0,0);c.R=R;c.n=n;return c}
 // brilho da cor do time no chão. É desenhado antes de todos os bonecos: assim nunca cai como névoa por cima do vizinho
 const HA=[];function halo(x,a,b,k,side,t,rk){let h=HA[side];if(!h){h=HA[side]=mk(128,128);const c=h.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,`rgba(${COR[side]},.30)`);g.addColorStop(.62,`rgba(${COR[side]},.18)`);g.addColorStop(1,`rgba(${COR[side]},0)`);c.fillStyle=g;c.fillRect(0,0,128,128)}const r=k*(rk?12:t==4||t==12?9.5:7.6);x.drawImage(h,a-r,b-r,r*2,r*2)}
 // ---- restos da luta ---- poça, escudo, lança partida, espada e elmo desenhados uma só vez na camada dos corpos
@@ -108,5 +118,5 @@ function caco(x,X,Y,r,t,side){const R=Math.random,a=R()*6.3;x.save();x.translate
  else if(k==2){ln(1.4,'#9aa1a3',-1,0,6.5,0);ln(1.2,'#6e5233',-3.6,0,-1.4,0);ln(1.1,'#a5803f',-1.2,-1.5,-1.2,1.5)}
  else{x.fillStyle='#878d8e';x.beginPath();x.arc(0,0,2.4*u,3.4,6.2);x.closePath();x.fill();ln(.9,'#5b5f61',-2.6,-.4,2.6,-.4)}
  x.restore()}
-window.Campo={ok,clima,caco,ahead,back,fires,unit,halo,step,ground,Cam,get ready(){return !!pronto()}};
+window.Campo={quadro,get prontos(){return FA.size},ok,clima,caco,ahead,back,fires,unit,halo,step,ground,Cam,get ready(){return !!pronto()}};
 })();

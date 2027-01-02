@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="ab"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><title>Odds of War</title>
+<title>Odds of War</title>
 <meta name="claude:search" content="Protótipo jogável de um roguelike incremental em pixel art sobre batalhas entre exércitos, em vista superior. O jogador rola dados: o tipo do dado define a tropa e o número define quantos soldados surgem. Pares, faces máximas e o número 1 mudam a qualidade. Batalha automática, mapa com rotas, lojas, runas que afetam dados vizinhos, relíquias e melhorias permanentes. Dice roguelike, auto battler, jogo de dados.">
 <link rel="preload" as="image" href="img/menu.webp"><link rel="preload" as="image" href="img/logo.webp">
 <style>
@@ -761,7 +761,7 @@ const cv=$('cv'),cH=cv.getContext('2d'),lo=document.createElement('canvas'),cx=l
 // O mundo mede FW.w x FW.h; a câmera (campo.js) leva o mundo à tela. KW: tamanho do boneco no mundo. FM: folga em volta para corpos e sangue
 const KW=.8,FM=18,UZ=1.14,wv=()=>G.run.act*6+Math.max(1,(G.run.w-1)%6+1);
 // tudo no campo é desenhado na resolução da tela
-function size(){const q=cv.getBoundingClientRect(),r=q.height?q:{width:innerWidth,height:400},d=devicePixelRatio||1,s=Math.max(1,Math.round(r.height*d/400));W=Math.max(180,Math.ceil(r.width*d/s));H=Math.ceil(r.height*d/s);lo.width=W;lo.height=H;const hd=Math.min(1,1500/(r.height*d));cv.width=Math.round(r.width*d*hd);cv.height=Math.round(r.height*d*hd);Cam.W=cv.width;Cam.H=cv.height;PR=cv.height/r.height;if(B){Cam.world(FW.w,FW.h,wv());aim();Cam.snap()}}
+function size(){const q=cv.getBoundingClientRect(),r=q.height?q:{width:innerWidth,height:400},d=devicePixelRatio||1,s=Math.max(1,Math.round(r.height*d/400));W=Math.max(180,Math.ceil(r.width*d/s));H=Math.ceil(r.height*d/s);lo.width=W;lo.height=H;const hd=Math.min(1,1500/(r.height*d))*(G&&G.res||1);cv.width=Math.round(r.width*d*hd);cv.height=Math.round(r.height*d*hd);Cam.W=cv.width;Cam.H=cv.height;PR=cv.height/r.height;if(B){Cam.world(FW.w,FW.h,wv());aim();Cam.snap()}}
 const planOn=()=>!!(window.Plano&&Plano.on&&B&&B.idle&&G.run.phase=='roll');
 // para onde a câmera olha: no plano, o mundo todo; na luta, quem está vivo
 function aim(){const n=innerWidth<701,p=planOn(),f=!B.idle;Cam.pad=(p?n?[30,6,8,8]:[64,16,16,24]:n?[46,6,6,16]:[f?86:78,20,20,f?34:20]).map(v=>v*PR);const w={x:0,y:0,w:FW.w,h:FW.h},mx=2.5*PR/KW;if(p){Cam.look(w);return}
@@ -769,7 +769,9 @@ function aim(){const n=innerWidth<701,p=planOn(),f=!B.idle;Cam.pad=(p?n?[30,6,8,
  const m=f?16:12,bw=Math.max(x1-x0+m*2,n?70:120),bh=Math.max(y1-y0+m*2,40);Cam.look({x:(x0+x1-bw)/2,y:(y0+y1-bh)/2,w:bw,h:bh},mx)}
 const K=u=>KW*(u.boss?2.3:u.big?1.75:1),KS=u=>Math.max(K(u)*Cam.s*UZ,(u.big?.95:.6)*PR),fX=x=>(x+FM)*FS,fY=y=>(y+FM)*FS,A16=u=>((Math.round(u.fa/(Math.PI/8))%16)+16)%16;
 // Exércitos do infinito passam de mil soldados: aí cada boneco vale por vários, com a mesma força total
-const ME=(a,n)=>Math.min(M(),(innerWidth>900?750:420)/Math.max(1,S.count(a,1)+(n&&n.en?S.count(n.en.tr,1):0)));
+// G.fig: quantos bonecos este aparelho aguenta. Começa em 520 (320 em tela pequena) e muda só entre uma batalha e outra, pelo ritmo medido na anterior
+const FIG=()=>{const m=innerWidth>900?520:320;return Math.max(160,Math.min(m,G.fig||m))};
+const ME=(a,n)=>Math.min(M(),FIG()/Math.max(1,S.count(a,1)+(n&&n.en?S.count(n.en.tr,1):0)));
 const cnt=tr=>tr.reduce((a,t)=>a+qt(t)+(t.esc||0)*M(),0);
 function armies(){const r=G.run,n=node(),ns=hid(),tr=ns?shown().map((t,i)=>t&&{...t,gid:i}).filter(Boolean):mine(),e=n&&n.en&&['roll','reward','end'].includes(r.phase);const mu=ME(tr,n);FW=S.field(S.count(tr,mu),e?S.count(n.en.tr,mu):0);const o={mul:mu,field:FW};
  return S.battle(S.units(tr,mods(),0,{...o,plan:ns?null:myPlan()}),e?S.units(n.en.tr,S.foe(n.en,n.hz),1,{...o,plan:Tatica.enemy(n.en,undefined,SI())}):[],{field:FW})}
@@ -785,10 +787,12 @@ const fxu=(type,u,a)=>{FE.x=fX(u.x);FE.y=fY(u.y);FE.a=a||0;FE.side=u.side;FE.k=K
 // Quadros: passo a-n-b-n, preparo w, golpe h, recuo r; os vencedores erguem as armas
 const pose=u=>u.atk>.07?'h':u.atk>0?'r':B.win!==null&&!still?((anim*3+u.walk+(u.vr||0)*2)%2<1?'w':'n'):u.mv?'anbn'[Math.floor(u.walk*1.6+(u.vr||0)*4)&3]:!B.idle&&u.cd<.16&&u.tg?'w':'n';
 // corpos ficam numa camada própria do mundo, em alta resolução, até o próximo desdobramento
-Fx.clean=()=>cC.clearRect(0,0,cc.width,cc.height);Fx.corpse=(e,k,rk,A)=>{const n=k/FS*CR*UZ,q=Campo.step(n),c=(Campo.ready?Campo:Top).unit(e.t,e.side?1:0,e.q||0,'d',A,q,false,e.bo?2:0,e.bo),w=c.width*n/q;cC.globalAlpha=1;Campo.caco&&Campo.caco(cC,e.x/FS*CR,e.y/FS*CR,n*(rk?8:5.5),e.t,e.side);cC.globalAlpha=rk?1:.96;cC.drawImage(c,e.x/FS*CR-w/2,e.y/FS*CR-w/2,w,w);cC.globalAlpha=1;return true};
+Fx.clean=()=>cC.clearRect(0,0,cc.width,cc.height);Fx.corpse=(e,k,rk,A)=>{const n=k/FS*CR*UZ,q=Campo.step(n),c=(Campo.ready?Campo:Top).unit(e.t,e.side?1:0,e.q||0,'d',A,q,false,e.bo?2:0,e.bo,0,2),w=c.width*n/q;cC.globalAlpha=1;Campo.caco&&Campo.caco(cC,e.x/FS*CR,e.y/FS*CR,n*(rk?8:5.5),e.t,e.side);cC.globalAlpha=rk?1:.96;cC.drawImage(c,e.x/FS*CR-w/2,e.y/FS*CR-w/2,w,w);cC.globalAlpha=1;return true};
 let vary=0;const VIV=[];let gok=null;
 // boneco no ponto (a,b) da tela; os prontos vêm em escada de tamanhos e o ajuste fino é na cópia
-function put(x,u,a,b,f,hit){const k=KS(u),q=Campo.step(k),c=(Campo.ready?Campo:Top).unit(u.t,u.side,u.q,f,u.big?A16(u):((Math.round(u.fa/(Math.PI/8)+(u.vr*5.1%1-.5)*(u.t==20?2.2:.9))%16)+16)%16,q,hit,RK(u),u.bo,u.big?0:u.vr*3.99%3|0),w=c.width*k/q*(u.big?1:u.t==20?.86+u.vr*3.3%1*.24:.95+u.vr*3.3%1*.1);x.drawImage(c,a-w/2,b-w/2,w,w)}
+function put(x,u,a,b,f,hit){const k=KS(u),q=Campo.step(k),v=u.big||VIV.length>300&&u.t!=20?0:u.vr*3.99%3|0;let c=(Campo.ready?Campo:Top).unit(u.t,u.side,u.q,f,u.big?A16(u):((Math.round(u.fa/(Math.PI/8)+(u.vr*5.1%1-.5)*(u.t==20?2.2:.9))%16)+16)%16,q,hit,RK(u),u.bo,v,1);
+ if(!c)c=u.qd&&u.qk==q?u.qd:(Campo.quadro(1),Campo.unit(u.t,u.side,u.q,'n',0,q,false,RK(u),u.bo,v,1));else u.qd=c,u.qk=q; // a cota de bonecos novos deste quadro acabou: repete o último dele
+ const e=k/q*(u.big?1:u.t==20?.86+u.vr*3.3%1*.24:.95+u.vr*3.3%1*.1),w=(c.n||c.width)*e;if(c.c)x.drawImage(c.c,a-w/2+c.X*e,b-w/2+c.Y*e,c.w*e,c.h*e);else x.drawImage(c,a-w/2,b-w/2,w,w)}
 function draw(t){const w=wv();if(draw.w!=w){draw.w=w;Campo.ahead(w)}const ok=!!Campo.ok(w);if(ok!==gok||Cam.wv!=w){gok=ok;Cam.world(FW.w,FW.h,w)}
  const x=cH,s=Cam.s,z=KW*s,q=Fx.shake(),sx=q.x*s/FS,sy=q.y*s/FS,fight=B.win===null,g=geo(),P=planOn();x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=true;Campo.back(x,Cam.g,Cam,sx,sy);x.setTransform(1,0,0,1,sx,sy);
  const v=Cam.view(),L=VIV;
@@ -798,7 +802,7 @@ function draw(t){const w=wv();if(draw.w!=w){draw.w=w;Campo.ahead(w)}const ok=!!C
  L.length=0;for(const u of B.u)if(u.hp>0&&!(u.drop>0)&&u.x>v.x-14&&u.x<v.x+v.w+14&&u.y>v.y-14&&u.y<v.y+v.h+14)L.push(u);L.sort((a,b)=>a.big-b.big||a.y-b.y);
  for(const u of L){if(u.fa===undefined)face(u,1);const j=u.vr===undefined?(u.vr=u.big?.5:vary++*.618034%1):u.vr,rx=u.big?0:(j*7.3%1-.5)*(u.t==20?5:2.6),ry=u.big?0:(j*13.7%1-.5)*(u.t==20?4.6:2.2);let a=X(u.x+(u.kx||0)+rx),b=Y(u.y+(u.ky||0)+ry);const f=pose(u),e=f=='h'?2.6:f=='r'?1:f=='w'?-1:0;if(e&&fight)a+=Math.cos(u.fa)*e*z,b+=Math.sin(u.fa)*e*z;if(u.hit>0&&fight&&!still){const e=u.hit*(u.big?7:19)*z;a-=Math.cos(u.fa)*e;b-=Math.sin(u.fa)*e}
   u.sa=a;u.sb=b;u.sf=f;if(Campo.ready)Campo.halo(x,a,b,KS(u),u.side,u.t,RK(u))}
- for(const u of L)put(x,u,u.sa,u.sb,u.sf,u.hit>.08&&fight);
+ Campo.quadro(B.idle?60:16);for(const u of L)put(x,u,u.sa,u.sb,u.sf,u.hit>.08&&fight);
  for(const u of L)if(u.big){const n=(u.boss?34:22)*z,h=9.5*K(u)*s,e=Math.max(3,2.2*z),a=X(u.x),b=Y(u.y);x.fillStyle='#0c0708d0';x.fillRect(a-n/2-2,b-h-2,n+4,e+4);x.fillStyle=u.side?'#e8655a':'#5fc0aa';x.fillRect(a-n/2,b-h,n*Math.max(0,u.hp/u.max),e)}
  if(fight&&B.pr.length){const l=6*z,A=B.pr.map(p=>{const r=Math.atan2(p.g.y-p.sy,p.g.x-p.sx),h=Math.sin(p.t/p.T*Math.PI);return[X(p.x),Y(p.y)-h*3*z,Math.cos(r)*l,Math.sin(r)*l,(2+h*11)*.7*z,p.a.side]}),go=(c,w,f)=>{x.strokeStyle=c;x.lineWidth=Math.max(w*z,w*.9*PR);x.beginPath();for(const e of A)f(e);x.stroke()},ln=(a,b,c,d)=>{x.moveTo(a,b);x.lineTo(c,d)};x.lineCap='round'; // tudo em 5 traços, sejam 5 ou 300 flechas
   go('#0a060760',.9,([a,b,c,d,e])=>ln(a+e,b+e,a+e+c,b+e+d));for(const s of[0,1])go(s?'#ff8a704d':'#8ff0d64d',.8,([a,b,c,d,,q])=>q==s&&ln(a-c*1.7,b-d*1.7,a,b));go('#d9c08c',.8,([a,b,c,d])=>ln(a,b,a+c,b+d));go('#fffbe8',1,([a,b,c,d])=>ln(a+c*.75,b+d*.75,a+c,b+d))}
@@ -833,7 +837,12 @@ let last=0;let bad=0;
 let cenaT=0;function cena(n){if(n-cenaT<330)return;cenaT=n;try{const p=G.run.phase,o=p=='roll'&&node(),k=MO?'menu':p=='roll'?o&&o.k=='boss'?'chefe':busy()?'batalha':'mapa':/^(shop|event|note|forge|target|chest)$/.test(p)?'loja':/^(end|won|pick)$/.test(p)?'menu':'mapa';Sfx.music&&Sfx.music(k);Sfx.baixa&&Sfx.baixa(!!(window.Historia&&Historia.on||LP))}catch(e){}}
 // Um erro num quadro não derruba o laço; se a batalha não consegue mais avançar, decide pela vida que restou
 // Aparelho lento: o clima deixa de ser desenhado. O número de bonecos nunca muda
-let lag=16,lagN=0;function slow(ms){if(!B||B.idle||B.win!==null||ms>400){lagN=0;return}lag+=(ms-lag)*.06;if(++lagN>24&&lag>36&&!G.low){G.low=true;save()}}
+let lag=16,lagN=0,lagT=0,fqN=0,fqT=0;function slow(ms){if(!B||B.idle||B.win!==null||ms>400){if(B&&B.win!==null&&fqN>90)ritmo();lagN=lagT=0;return}if(B.t>1){fqN++;fqT+=ms}lag+=(ms-lag)*.06;if(++lagN>24&&lag>36&&!G.low){G.low=true;save()}
+ if((lagT+=ms)>1100&&lag>27){if(lag>55)desce();if(desce()||1)lagT=lagN=0}}
+// Nitidez do campo em três degraus (1, .8, .64): é o que mais pesa em telas grandes. Cai na hora se a luta engasga; volta depois de três batalhas folgadas
+function desce(){const r=G.res||1;if(r<.7||cv.height*.8<600)return false;G.res=r*.8;G.folga=0;save();size();return true}
+// Fim da luta: se ela rodou a menos de 38 quadros por segundo, a próxima grande usa menos bonecos (cada um vale por mais); se sobrou folga, devolve aos poucos
+function ritmo(){const q=fqT/fqN,n=B.u.length;fqN=fqT=0;if(n<160)return;const f=FIG();if(q<19&&G.res<1&&(G.folga=(G.folga|0)+1)>2){G.res=Math.min(1,G.res/.8);G.folga=0;if(G.res>.95)delete G.res;size()}if(q>26)G.folga=0,G.fig=Math.round(Math.max(160,Math.min(f,n)*Math.max(.6,24/q)));else if(q<19&&n>f*.9)G.fig=Math.round(Math.min(520,f*1.15));else return;save()}
 function loop(n){requestAnimationFrame(loop);cena(n);if(!SH&&document.visibilityState!='hidden')slow(n-last);const dt=Math.max(0,Math.min(.05,(n-last)/1000));last=n;
  try{if(!SH)tick(dt);bad=0}catch(e){if(!bad)console.warn(e),bad=n;if(n-bad>1000&&busy()&&B.win===null){bad=0;settle();setTimeout(over,300)}}
  if(SH){try{shellDraw(n/1000)}catch(e){}return}
@@ -965,7 +974,7 @@ let spK='';function spoils(r){$('of').className='';$('of').removeAttribute('styl
 function winUI(r,p){const on=p=='reward';$('win').hidden=!on;if(!on)return;const n=node(),w=r.win||{};$('win').innerHTML=`<div class="rb"><canvas></canvas><b>${tt('Vitória')}</b></div><p class="wn">${n.k=='boss'?tt('O senhor da guerra caiu'):n.k=='elite'?tt('Elite derrotada'):tt('Batalha {0} vencida',n.w)}</p>${w.g?`<ul><li><canvas></canvas>${tt('{0} de ouro',`<b>+${w.c}</b>`)}</li><li><canvas></canvas>${tt('{0} de glória',`<b>+${w.g}</b>`)}</li></ul>`:''}${$('rep').hidden?'':`<p class="wr">${$('rep').innerHTML}</p>`}`;$('win').querySelectorAll('canvas').forEach((c,i)=>window.Premio?Premio.enfeite(c,['faixa','moedas','estrela'][i]):i&&WarMap.token(c,i>1?'glory':'coin'))}
 function view(r){const p=r.phase,of=()=>r.of.map(o=>offer(o,r));
  if(p=='pick')return{t:tt('Escolha seu primeiro dado'),s:tt(r.day?'Toda a campanha começa com ele.':'Escolha também o general. Os dois ficam com você a campanha toda.'),c:of()};
- if(p=='map')return{t:WarMap.name(r.act),s:tt('Escolha uma rota no mapa.'),c:S.paths(r).map(([a,b])=>{const n=r.map[a][b],f=n.en;const L=lvl(n),bo=bonus(n),me=f?force(r,rolls(r.dice),n.hz):0,pc=f?Math.round(me/(me+S.power(f.tr,S.foe(f,n.hz)))*100):0;return{n,pc,bo,vs:f?vsCard(r,n):'',a:c=>tok(c,n),t:S.bossOf(n.hz)?S.BOSS[S.bossOf(n.hz)].n:f?bName(n,L):nk(n.k)[0],lv:L,d:f?tt('Contra {0}',foeTxt(n,!!S.bossOf(n.hz)))+(FO[f.form]&&f.form!=FK[0]&&!SI()?'. '+tt('Formação')+': '+FO[f.form].n:'')+(n.k!='battle'?'. '+nk(n.k)[1]:'')+(n.k=='boss'?'':f.tr.filter(t=>S.T[t.t].foe).slice(0,1).map(t=>'. '+S.T[t.t].p+': '+lc(S.T[t.t].tip)).join('')):nk(n.k)[1],ba:f?tt('Sua força média: {0}% do campo',pc)+(bo?'. '+tt('+{0} de ouro pelo perigo',bo):'')+(vsCard(r,n)?SEP+vsCard(r,n):''):'',tag:n.hz?S.bossOf(n.hz)==n.hz?S.HZ[n.hz].d:(n.k=='boss'?'':tt('Perigo')+', ')+S.HZ[n.hz].n+': '+lc(S.HZ[n.hz].d):'',cl:n.hz?'bad':''}})};
+ if(p=='map')return{t:WarMap.name(r.act),s:tt('Escolha uma rota no mapa.'),c:S.paths(r).map(([a,b])=>{const n=r.map[a][b],f=n.en;const L=lvl(n),bo=bonus(n),me=f?force(r,rolls(r.dice),n.hz):0,pc=f?Math.round(me/(me+S.power(f.tr,S.foe(f,n.hz))/(n.w>S.GOAL?r.kf||1:1))*100):0;return{n,pc,bo,vs:f?vsCard(r,n):'',a:c=>tok(c,n),t:S.bossOf(n.hz)?S.BOSS[S.bossOf(n.hz)].n:f?bName(n,L):nk(n.k)[0],lv:L,d:f?tt('Contra {0}',foeTxt(n,!!S.bossOf(n.hz)))+(FO[f.form]&&f.form!=FK[0]&&!SI()?'. '+tt('Formação')+': '+FO[f.form].n:'')+(n.k!='battle'?'. '+nk(n.k)[1]:'')+(n.k=='boss'?'':f.tr.filter(t=>S.T[t.t].foe).slice(0,1).map(t=>'. '+S.T[t.t].p+': '+lc(S.T[t.t].tip)).join('')):nk(n.k)[1],ba:f?tt('Sua força média: {0}% do campo',pc)+(bo?'. '+tt('+{0} de ouro pelo perigo',bo):'')+(vsCard(r,n)?SEP+vsCard(r,n):''):'',tag:n.hz?S.bossOf(n.hz)==n.hz?S.HZ[n.hz].d:(n.k=='boss'?'':tt('Perigo')+', ')+S.HZ[n.hz].n+': '+lc(S.HZ[n.hz].d):'',cl:n.hz?'bad':''}})};
  const leave=v=>v.c.some(c=>!c.dis)?v:{...v,b:[['go',tt('Seguir viagem')]]};// nada a escolher não pode prender o jogador
  if(p=='reward')return leave({t:tt(r.mais?'Aposta vencida: escolha duas':r.dois?'Escolha a segunda recompensa':'Escolha uma recompensa'),c:r.of});
  if(p=='chest')return leave({t:tt('Tesouro'),s:tt('Leve um dos itens.'),c:of()});
@@ -1219,7 +1228,7 @@ function stepUI(r){const k=r.step|0,w=hid()||!B.idle,e=$('stp');document.body.da
 function march(){if(G.run.phase!='roll'||hid()||!B.idle)return;try{const P=PL();if(P&&P.ready&&P.ready()===false)return}catch(e){}mv=null;G.run.rep=null;G.run.tat=SI()?0:1;deploy();B.u.forEach(u=>u.drop=0);B.idle=false;acc=0;say();Bat.start(B,[mine(),node().en.tr].map(a=>a.reduce((v,t)=>v+qt(t)+(t.esc||0)*M(),0)));snd('horn');Sfx.ambience(G.snd);ui();look()}
 function look(){const e=[$('field'),$('mapw'),$('tray')].find(x=>x.getBoundingClientRect().height),r=e.getBoundingClientRect();if(r.top<-20||r.top>innerHeight*.5||innerWidth<=600&&r.top>8)e.scrollIntoView({behavior:still?'auto':'smooth'})}
 function over(){if(!B||B.idle||B.done||B.win===null||G.run.phase!='roll')return;B.done=true;Bat.over();const r=G.run,n=node(),g=Math.round(S.glory(n.w,B.win,G.up,r.rel,tier())*(r.tat&&!r.day?1.25:1));r.rep=report();G.g+=g;r.got+=g;
- if(!B.win)S.desfaz(n);if(B.win){G.st.win++;if(n.k=='boss')G.st.boss++;if(mine().some(t=>t.hero))G.st.hero++;r.v=(r.v||0)+1;snd('win');S.dispensa(r);r.mais=n.bet?1:0;const c=S.loot(r,n,r.faces)+bonus(n);r.gold+=c;if(r.rel.infinito)r.inf++;r.of=S.offers(r,G.up,n);r.win={c,g};r.phase='reward';G.best=Math.max(G.best,n.w);say(tt('Vitória'),tt('+{0} de ouro, +{1} de glória',c,g),'#5fc0aa')}
+ if(!B.win){S.desfaz(n);S.cede(n)}if(B.win){G.st.win++;if(n.k=='boss')G.st.boss++;if(mine().some(t=>t.hero))G.st.hero++;r.v=(r.v||0)+1;snd('win');S.dispensa(r);r.mais=n.bet?1:0;const c=S.loot(r,n,r.faces)+bonus(n);r.gold+=c;if(r.rel.infinito)r.inf++;r.of=S.offers(r,G.up,n);r.win={c,g};r.phase='reward';G.best=Math.max(G.best,n.w);say(tt('Vitória'),tt('+{0} de ouro, +{1} de glória',c,g),'#5fc0aa')}
  else{snd('lose');S.dispensa(r);const fx=r.rel.fenix;if(fx)delete r.rel.fenix;else{r.ban--;r.lost++}if(r.ban<1){r.phase='end';say(tt('Derrota'),tt('{0} de glória','+'+g),'#e8655a')}else{r.rv={t:S.revanche(r,n),rep:r.rep};r.ev='revanche';r.phase='event';say(tt(fx?'A fênix queimou':'Estandarte perdido'),tt(r.ban==1?'+{0} de glória. Resta 1 estandarte.':'+{0} de glória. Restam {1} estandartes.',g,r.ban),'#e8655a');save();setTimeout(()=>{if(G.run===r&&r.phase=='event'&&r.ev=='revanche'){say();deploy();ui();look()}},still?700:1700);return}}
  save();ui();if(r.phase=='end')look()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,r=G.run,kb=!e.detail;if(!kb&&performance.now()<hold&&(d.o||d.k||d.b||b.id=='bG'))return;const was=lastP;if(b.id!='quit')quitTxt();
@@ -1280,7 +1289,7 @@ function fix(g){if(!['s','t'].includes(g.modo))delete g.modo;if(!DT)g.modo='s';T
  const r=g.run;try{r.rel=r.rel||{};for(const k in r.rel)if(!S.RELICS[k])delete r.rel[k];r.dice=(r.dice||[]).filter(d=>d&&S.T[d.t]);for(const d of r.dice){d.q=+d.q||0;d.l=+d.l||0;if(d.r&&!S.RUNES[d.r.id])d.r=null}
   r.keep=(Array.isArray(r.keep)?r.keep:[]).filter(o=>o&&(o.k!='relic'||S.RELICS[o.id])&&(o.k!='rune'||S.RUNES[o.id]));r.ban_it=Array.isArray(r.ban_it)?r.ban_it:[];r.nd=Array.isArray(r.nd)?r.nd:[];r.map.flat().forEach(n=>{if(n.hz&&!S.HZ[n.hz])n.hz=null});r.gold=+r.gold||0;r.got=+r.got||0;r.lost=+r.lost||0;if(r.v===undefined)r.v=Math.max(0,r.w-(r.phase=='reward'||r.phase=='won'?0:1));
   r.of=(r.of||[]).filter(o=>o&&(o.k!='relic'||S.RELICS[o.id])&&(o.k!='rune'||S.RUNES[o.id])&&(o.i===undefined||r.dice[o.i]));
-  if(r.act>1&&!r.aj)S.ajusta(r,g.up,r.phase=='roll'||r.phase=='event'&&r.ev=='revanche');
+  if(r.act>1&&r.aj!==2)S.ajusta(r,g.up,r.phase=='roll'||r.phase=='event'&&r.ev=='revanche');
   const c=r.map[r.pos[0]],n=c&&c[r.pos[1]],ok={pick:r.of.length,map:1,shop:1,chest:1,reward:1,note:1,event:S.EV[r.ev]||r.ev=='revanche'&&r.rv&&n&&n.en,target:r.pend&&r.pend.o,roll:n&&n.en,won:1,end:1}[r.phase];
   if(!r.dice.length&&r.phase!='pick'&&r.phase!='end'||r.phase=='pick'&&!ok)g.run=S.newRun(g.up);else if(!ok)r.phase=S.paths(r).length?'map':'note',r.note=r.note||tt('Você seguiu viagem.');
   else if(r.phase=='roll'){if(!r.faces||r.faces.length!=r.dice.length||r.faces.some(f=>!(f>0)))r.faces=r.dice.map(S.roll);if(!r.lock||r.lock.length!=r.dice.length)r.lock=r.dice.map(()=>false);r.rr=+r.rr||0;r.step=Math.max(0,Math.min(g.modo=='s'?0:2,r.step|0));if(g.modo=='s'){r.plan=null}if(r.hid)r.step=0}

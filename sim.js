@@ -571,22 +571,31 @@
     L.forEach((col, c) => { const nx = L[c + 1]; if (nx) col.forEach((n, i) => { n.to = nx.length == 1 ? [0] : [i]; if (nx.length > 1) for (const j of [i - 1, i + 1]) if (j >= 0 && j < 3 && R() < .42) n.to.push(j); n.to.sort(); }); });
     return L;
   }
-  // ---- Infinito: não há muro. A força do inimigo segue 3/4 a do seu exército e 1/4 uma curva fixa (quem evolui melhor que a média ganha folga,
-  // quem está abaixo dela nunca pega mais que 12% de desvantagem) e a exigência sobe devagar a cada luta. Os números vêm de campanhas simuladas de 150 batalhas
-  const INF = { r: .8, sobe: .0022, fixo: .25, elite: 1.13, boss: 1.12, tier: .015, gente: .75,
+  // ---- Infinito: não há muro. A conta de força (power) subestima exércitos evoluídos: no ato 8 eles valem 1,7x a conta e no ato 25, quase 3x, e por isso
+  // o infinito ficava fácil. Agora cada ato começa com batalhas de teste contra os inimigos do mapa, que acham a força em que a chance é meio a meio com
+  // rolagens comuns (prova). Daí saem as batalhas: INF.r em cima disso, mais difícil a cada luta (sobe), com alguma folga para quem está acima da curva fixa (piso) e teto para quem está abaixo
+  const INF = { piso: .85, teto: 1.06, r: .76, sobe: .0002, ate: 100, cede: .9, fixo: .1, elite: 1.15, boss: 1.06, tier: .015, gente: .75,
     ref: [[12, 1500], [24, 3700], [48, 15000], [96, 170000], [144, 780000]] };
   function refInf(w) { const L = INF.ref; let i = 0; while (i < L.length - 2 && w > L[i + 1][0]) i++; const [a, x] = L[i], [b, y] = L[i + 1]; return x * (w / a) ** Math.min(3.75, Math.log(y / x) / Math.log(b / a)); }
   // Força média do exército com os dados que ele tem, sem contar rolagens novas
   function forcaMedia(r, up) { const c = ctx({ ...r, phase: 'x' }), m = mods(up || {}, c); let s = 0; for (let k = 0; k < 24; k++) s += power(resolve(r.dice, r.dice.map((d, i) => 1 + (i * 7 + k * 5 + (k * i >> 1)) % d.t), c), m); return s / 24; }
+  // Quantas vezes a força calculada o exército aguenta, medido em lutas curtas com poucos bonecos (o número deles não muda o resultado)
+  function prova(r, up, L, P) {
+    const c = ctx({ ...r, phase: 'x' }), m = mods(up || {}, c), T0 = TC(), Z = [.5, .35, .25, .2, .17, .15, .13, .12, .11, .1, .09, .08]; if (!T0 || !L.length) return 1.6; let lk = .4, s = 0;
+    Z.forEach((z, i) => { const en = L[i % L.length].en, tr = resolve(r.dice, r.dice.map(d => 1 + ri(d.t)), c), k0 = { hp: 1.03, dmg: 1 }, k = Math.exp(lk) * P / power(en.tr, k0), mul = Math.min(1, 90 / (count(tr) + count(en.tr)));
+      const B = battle(units(tr, m, 0, { mul, plan: T0.auto(tr, 'linha', null, {}) }), units(en.tr, { hp: k0.hp * k, dmg: k }, 1, { mul, plan: T0.enemy(en, undefined, true) })); while (B.win === null && B.t < 80) step(B, .1);
+      lk += B.win ? z : -z; if (i > 5) s += lk; });
+    return Math.max(.8, Math.min(8, Math.exp(s / 6)));
+  }
   // Refaz a força das batalhas do infinito que ainda não foram lutadas. aqui: inclui a batalha de agora
   function ajusta(r, up, aqui) {
-    if (!r.dice.length || !r.map.some(c => c.some(n => n.w > GOAL))) return; const c = ctx({ ...r, phase: 'x' }), P = forcaMedia(r, up), Np = Array.from({ length: 6 }, (_, k) => resolve(r.dice, r.dice.map((d, i) => 1 + (i * 7 + k * 5) % d.t), c).reduce((a, t) => a + t.n + (t.esc | 0), 0)).reduce((a, b) => a + b) / 6, w0 = Math.max(GOAL, r.w);
+    if (!r.dice.length || !r.map.some(c => c.some(n => n.w > GOAL))) return; const c = ctx({ ...r, phase: 'x' }), P = forcaMedia(r, up), Np = Array.from({ length: 6 }, (_, k) => resolve(r.dice, r.dice.map((d, i) => 1 + (i * 7 + k * 5) % d.t), c).reduce((a, t) => a + t.n + (t.esc | 0), 0)).reduce((a, b) => a + b) / 6, w0 = Math.max(GOAL, r.w), K = prova(r, up, r.map.flat().filter(n => n.k == 'battle' && n.w > GOAL), P);
     r.map.forEach((col, x) => col.forEach((n, y) => { if (!n.en || n.w <= GOAL || x < r.pos[0] || x == r.pos[0] && !(aqui && y == r.pos[1])) return; desfaz(n);
       const en = n.en, k0 = { hp: 1.03, dmg: 1 }, cr = refInf(n.w), f = n.k == 'boss' ? INF.boss : n.k == 'elite' ? INF.elite : en.f || .86 + R() * .3, Ne = en.tr.reduce((a, t) => a + t.n + (t.esc | 0), 0), g = Np * INF.gente / Ne;
       if (g > 1) for (const t of en.tr) if (!t.boss) { if (t.hero) t.esc = Math.max(1, Math.round(t.esc * g)); else t.n = Math.round(t.n * g); t.x = Math.round((t.x | 0) * g); }
-      const Pw = P * (cr / refInf(w0)) ** .9, alvo = Pw * Math.max(.6, Math.min(1.12, (cr / Pw) ** INF.fixo)) * (INF.r + INF.sobe * (n.w - GOAL)) * (1 + INF.tier * (r.tier | 0)) * f, k = alvo / power(en.tr, k0);
+      const Pw = P * (cr / refInf(w0)) ** .9, alvo = Pw * Math.max(INF.piso, Math.min(INF.teto, (cr / Pw) ** INF.fixo)) * K * (INF.r + INF.sobe * Math.min(INF.ate, n.w - GOAL)) * (1 + INF.tier * (r.tier | 0)) * f, k = alvo / power(en.tr, k0);
       en.f = f; en.m = { hp: k0.hp * k, dmg: k0.dmg * k }; }));
-    r.aj = 1;
+    r.aj = 2; r.kf = K;
   }
   const paths = r => { const c = r.pos[0] + 1; return r.map[c] ? (r.pos[0] < 0 ? [0, 1, 2] : r.map[r.pos[0]][r.pos[1]].to).map(i => [c, i]) : []; };
   // Relíquias, bônus de situação e perigos viram um só contexto para as contas
@@ -676,6 +685,8 @@
   const BET = { g: 10, k: 1.2 };
   const forte = en => ({ ...en, m: { ...en.m, hp: en.m.hp * BET.k, dmg: en.m.dmg * BET.k } });
   function aposta(r, node) { if (r.gold < BET.g || node.bet) return false; r.gold -= BET.g; node.bet = node.en.m; node.en = forte(node.en); return true; }
+  // Derrota no infinito: custa o estandarte, mas a mesma batalha volta 10% mais fraca. Assim nenhuma luta vira muro
+  const cede = node => { if (node.w > GOAL && node.en && node.en.m) node.en = { ...node.en, m: { ...node.en.m, hp: node.en.m.hp * INF.cede, dmg: node.en.m.dmg * INF.cede } }; };
   const desfaz = node => { if (node.bet) { node.en = { ...node.en, m: node.bet }; delete node.bet; } };
   // Revanche: dois mercenários à escolha, por uma luta só. O primeiro é o tipo que melhor enfrenta este inimigo
   const MERC = 12;
@@ -749,5 +760,5 @@
   const qn = q => QN[q] || QN[5] + ' +' + (q - 5);
   if (LG) LG.bind(T, BOSS, GENS, RELICS, RUNES, UP, HZ, EV, FORMS, TIERS, QN);
   Object.defineProperty(HZ, 'escolta', { enumerable: false }); // só campanhas antigas ainda têm; fora das listas e das conquistas
-  root.Sim = { DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take, LVL, FUSE, BET, MERC, INF, ajusta, forcaMedia, forte, aposta, desfaz, revanche, mercenario, dispensa, ordem };
+  root.Sim = { cede, DLC, TAT, UP0, MODO, E, START, GENS, bonus, cofre, sina, raio, used, BOSS, FOES, bossOf, beats, FORMS, FX, flat, TIERS, T, TYPES, QN, qn, RG, field, gaps, count, canFuse, fuse, fusePreview, canBan, banItem, banLeft, keepItem, keepMax, isKept, itemKey: key, RELICS, RUNES, UP, HZ, EV, LEN, GOAL, cost, roll, resolve, stat, power, units, battle, step, map, paths, ctx, newRun, mods, foe, rerolls, glory, loot, lvlUp, fits, groups, relic, offers, shop, take, LVL, FUSE, BET, MERC, INF, ajusta, forcaMedia, forte, aposta, desfaz, revanche, mercenario, dispensa, ordem };
 })(typeof module == 'object' ? module.exports : window);
